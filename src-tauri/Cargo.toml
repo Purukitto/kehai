@@ -58,7 +58,7 @@ windows = { version = "0.61.3", features = ["Media_Control", "Foundation", "Foun
 # Both already in the tree through Tauri. The dock sends app icons to the
 # panel as PNG, and reads which app has the microphone open from the registry.
 png = "0.18"
-winreg = "0.55"
+winreg = "0.56"
 
 # Already in the tree through Tauri. MPRIS players and the notification server
 # are both on the session bus.
