@@ -89,7 +89,7 @@ local, and stays out of the way.
 
 <p align="center">
   <img src="docs/screenshots/stage-phosphor.png" alt="Stage preset in the Phosphor theme, on the Machine tab: the processor and the graphics card side by side, each with its load, temperature and history" width="32%">
-  <img src="docs/screenshots/panel.png" alt="Panel preset in the Obsidian theme: clock, token usage, agents, now playing, a dock of apps, toggles and a scene, notifications and a status strip with CPU, GPU, GPU temperature, memory, network and unread, evenly weighted" width="32%">
+  <img src="docs/screenshots/panel.png" alt="Panel preset in the Obsidian theme: clock, token usage, agents under waiting on you and working with their states in tags, now playing, a dock of apps, toggles and a scene, notifications each led by its app's icon, and a status strip with CPU, GPU, GPU temperature, memory, network and unread, evenly weighted" width="32%">
   <img src="docs/screenshots/ambient.png" alt="Ambient preset in the Ice theme: a very large clock, with agents, token usage, now playing, and CPU, GPU, GPU temperature and memory below it" width="32%">
   <br>
   <sub>Stage in Phosphor · Panel in Obsidian · Ambient in Ice. Any preset takes any theme.</sub>

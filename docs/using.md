@@ -108,7 +108,7 @@ desktop with no tray, Kehai keeps its taskbar entry and closing it quits.
 decides what it shows while nobody is at the computer.
 
 <p align="center">
-  <img src="screenshots/appearance.png" alt="Settings, Appearance, at night: This display's brightness at 80% as ten blocks with minus and plus, held at 36% for the night until 07:00, then the night's hours, 22:00 to 07:00, and how dim, Half" width="80%">
+  <img src="screenshots/appearance.png" alt="Settings, Appearance, at night, with Find a setting at the top and Close at the foot: This display's brightness at 80% as ten blocks with minus and plus, held at 36% for the night until 07:00, then the night's hours, 22:00 to 07:00, and how dim, Half" width="80%">
 </p>
 
 Most displays let programs set their brightness, over a control line called DDC/CI.
