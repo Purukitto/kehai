@@ -17,7 +17,7 @@ export const SOURCES = {
   tokens: { name: 'Agent tokens', topics: ['dev:llm_tokens'] },
   agents: { name: 'Agent sessions', topics: ['dev:agents'] },
   media: { name: 'Media session', topics: ['media:now_playing', 'media:art', 'media:volume'] },
-  notifications: { name: 'Notifications', topics: ['sys:notify'] },
+  notifications: { name: 'Notifications', topics: ['sys:notify', 'notify:icons'] },
   apps: { name: 'Apps and games', topics: ['dock:state', 'dock:icons'] },
   mic: { name: 'Microphone', topics: ['os:mic'] },
 } as const satisfies Record<string, { name: string; topics: readonly string[] }>;

@@ -39,9 +39,12 @@ says the options are on the computer Kehai runs on.
 
 ## The header
 
-The layout's name in the header switches layout: tap it for a list, or on a
-touchscreen swipe sideways along the header for the next or previous one. The gear
-opens settings.
+The layout's name in the header switches layout: tap it, or press Ctrl K, for a list
+of the layouts, with each one drawn small as it sits in this window, and the dock's
+scenes under them. With a keyboard, typing narrows the list, the arrow keys move
+through it and Enter uses the one picked. On a touchscreen, swipe sideways along the
+header for the next or previous layout. The gear, or S, opens settings, where typing in
+**Find a setting** lists the rows that match and takes you to the one you pick.
 
 Beside the layout, a dot and a word say where the panel's data comes from:
 

@@ -13,6 +13,7 @@ export function Row({
   // it goes under them instead, on the right, and the words keep the row.
   return (
     <div
+      data-find-row
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -24,7 +25,9 @@ export function Row({
       }}
     >
       <div style={{ flex: `1 1 ${TEXT_MIN}px`, minWidth: 0 }}>
-        <div style={{ fontSize: 14 }}>{label}</div>
+        <div data-find-label className="cc-title" style={{ fontSize: 14 }}>
+          {label}
+        </div>
         {desc && (
           <div style={{ marginTop: 4, fontSize: 12, lineHeight: 1.5, color: 'var(--cc-muted)', maxWidth: '68ch' }}>
             {desc}
@@ -76,8 +79,10 @@ export function Seg<T extends string | number>({
 export function Group({ label, note }: { label: string; note: string }) {
   return (
     // The name stays on one line, and its note goes under it when the two don't fit side by side.
-    <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 32, marginBottom: 4 }}>
-      <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>{label}</span>
+    <div data-find-row style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 32, marginBottom: 4 }}>
+      <span data-find-label style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>
+        {label}
+      </span>
       <span className="cc-mini" style={{ flex: '0 1 auto', minWidth: 0 }}>
         {note}
       </span>

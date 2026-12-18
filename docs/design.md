@@ -26,22 +26,39 @@ Something you would keep on a desk, not a terminal: obsidian glass.
   quiet champagne rather than a signal colour, so it can carry a chart line or a key
   number without shouting.
 - **Glass tiles.** Each tile is its own rounded card, white at three per cent over the
-  glow, with a one-pixel edge and a soft shadow beneath. Sheets and menus are the same
-  glass, blurred over what they cover.
+  glow, with a one-pixel edge, a top edge that catches the light, and a soft shadow
+  beneath. Sheets and menus are the same glass, blurred over what they cover.
 - **One typeface, JetBrains Mono, light.** Everything you read is in it, at a light
   weight; the few numbers and titles that lead, the time, the main readout, the score,
   a screen's name, are the same face large, thin and drawn a little tighter. Every
   figure is the same width, so a clock that changes does not move.
+- **Two weights.** A tile's title and the title of each row in a list are one step
+  heavier than everything else, so the eye finds the thing before what is said about
+  it. The large numbers stay thin.
 - **Sentence case.** A label is quieter than its value, never louder: no capitals. A
   button says what it does in the words of the sentence around it. The header is the
   exception: it is the panel's frame, so the ◇ KEHAI wordmark and the square chips
   beside it keep their spaced capitals.
+- **One row, everywhere.** A list reads the same in every tile and sheet: the thing's
+  own icon, or its initials where there is none, then what it is, then where it is
+  from, dimmer, and on the right when and in what state. The colour on a panel comes
+  from those icons, not from the frame around them.
+- **States in tags.** A state worth noticing is a small tinted tag: the accent for
+  your turn, the second accent for something taking long, the ok colour for live, the
+  danger colour for muted or failed, neutral for a count. The words say what; the
+  colour only says what kind.
+- **The action at the foot.** A list whose next step is obvious ends in a bar that
+  says what is in hand and holds the one button for it: an agent waiting, and **Go to
+  it**.
 - **Pills.** Buttons and the chosen one of a set are rounded pills; the one thing a
   screen asks you to do is filled in champagne.
 - **One glow, earned.** An agent waiting on you lights the main readout from inside.
   Nothing else glows, and nothing pulses.
 - **Motion means something.** It is a value changing, or a sheet arriving, never
   decoration.
+- **Keys where there is a keyboard.** Ctrl K opens the layouts and scenes, and Settings
+  can be searched. Search fields and key hints are hidden on a touchscreen, which has
+  the same lists to tap.
 
 ## Presets
 

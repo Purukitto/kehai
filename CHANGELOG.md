@@ -9,6 +9,27 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Befo
 
 ## [Unreleased]
 
+### Added
+
+- **Ctrl K for layouts and scenes.** The header's layout button, or Ctrl K, opens one
+  list of the presets, your layouts and the dock's scenes, each layout drawn small as
+  it sits in this window. Typing narrows it, the arrow keys move through it and Enter
+  uses the layout or runs the scene. On a touchscreen it is the same list to tap.
+- **Find a setting.** Typing in Settings lists the rows that match, by name or by a
+  word you might use for them, and a pick opens the page on that row.
+
+### Changed
+
+- Notifications lead with each app's own icon, then what they say, with the app's
+  name dimmer beside it. They are grouped under Now and Earlier where there is room,
+  and **All apps** filters by any app rather than the first four.
+- Agents are grouped by **Waiting on you** and **Working**, each state in a small
+  tinted tag, and a bar at the foot goes to the one waiting longest with **Go to it**.
+- A dock button's state worth noticing (waiting, new, on the mic, muted) is a tag
+  under its name.
+- Titles of tiles and of rows are a step heavier, glass catches the light along its top
+  edge, and Settings closes from a bar at the foot, with Esc as before.
+
 ## [0.16.0] - 2026-11-07
 
 ### Added

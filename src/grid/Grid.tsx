@@ -97,7 +97,7 @@ export function Grid({
           // The card's edge; the widget inside paints its glass.
           border: '1px solid var(--cc-line)',
           borderRadius: 20,
-          boxShadow: '0 4px 24px rgb(0 0 0 / 0.4)',
+          boxShadow: 'var(--cc-lit), 0 4px 24px rgb(0 0 0 / 0.4)',
           isolation: 'isolate',
         };
 

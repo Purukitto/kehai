@@ -9,11 +9,12 @@ import { REMOTE_PANEL } from '../core/remoteSource';
 import { useSettings } from '../core/settings';
 import { useTileSize } from '../core/TileSize';
 import { useTopic } from '../core/useTopic';
-import type { NotifyCommand, NotifyItem, NotifyOpened, NotifyPayload, SprintPayload } from '../core/payloads';
+import type { NotifyCommand, NotifyIconsPayload, NotifyItem, NotifyOpened, NotifyPayload, SprintPayload } from '../core/payloads';
 import type { WidgetProps } from '../core/types';
-import { Pane } from './chrome';
+import { MenuButton } from '../components/Menu';
+import { AppIcon, Pane } from './chrome';
 
-/** An app's name, short enough to sit beside the time. No colour: which app is not news. */
+/** An app's name, short enough to sit beside the time. Dim: which app is not news. */
 function shortSource(source: string): string {
   return source.replace(/\s+/g, ' ').trim().slice(0, 18);
 }
@@ -129,13 +130,18 @@ const onKey = (go: () => void) => (e: KeyboardEvent) => {
   }
 };
 
-function Row({ line, dense, said, onOpen }: { line: Line; dense: boolean; said?: Said; onOpen?: (line: Line) => void }) {
+function Row({ line, dense, said, icon, onOpen }: { line: Line; dense: boolean; said?: Said; icon?: string; onOpen?: (line: Line) => void }) {
   const item = line.item;
   const [pressed, setPressed] = useState(false);
   const tappable = Boolean(onOpen && line.opens);
   // Every row that opens says so, except on a tablet, which can't.
   const cue = tappable && !ON_TABLET;
   const go = () => onOpen?.(line);
+  const px = dense ? 24 : 28;
+  // What it says leads; which app sent it is beside it, dimmer, and its icon
+  // already says the same at a glance.
+  const title = item ? item.title || item.body || '(no text)' : `${line.ids.length} new`;
+  const under = item ? (item.title && item.body ? item.body : null) : 'what they say isn’t shown';
   return (
     <div
       className="cc-notify-row"
@@ -151,25 +157,47 @@ function Row({ line, dense, said, onOpen }: { line: Line; dense: boolean; said?:
       data-notify-row={line.ids[0]}
       style={{
         flex: 'none',
-        width: '100%',
-        padding: dense ? '6px 16px' : '8px 16px 10px',
-        borderTop: '1px solid var(--cc-line)',
+        width: 'calc(100% - 16px)',
+        margin: '0 8px',
+        padding: dense ? '6px 8px' : '7px 8px',
+        borderRadius: 12,
+        display: 'flex',
+        alignItems: dense || !under ? 'center' : 'flex-start',
+        gap: 12,
+        minWidth: 0,
         cursor: tappable ? 'pointer' : undefined,
         background: pressed ? 'var(--cc-pane-2)' : undefined,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-        <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--cc-muted)', flex: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 160 }}>
-          {shortSource(line.source)}
-        </span>
-        {said ? (
-          <span className="cc-mini" style={{ flex: 'none', color: said.color, whiteSpace: 'nowrap' }}>
-            {said.text}
+      <span style={{ display: 'inline-flex', marginTop: dense || !under ? 0 : 1 }}>
+        <AppIcon src={icon} name={line.source} px={px} />
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
+          <span
+            style={{ flex: '0 1 auto', minWidth: 0, fontSize: dense ? 13 : 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: item ? undefined : 'var(--cc-muted)' }}
+            className={item ? 'cc-title' : undefined}
+          >
+            {title}
           </span>
-        ) : (
-          <span className="cc-mini" style={{ flex: 'none' }}>{timeOf(line.atMs)}</span>
+          <span className="cc-mini" style={{ flex: '1 1 0', minWidth: 24, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {shortSource(line.source)}
+          </span>
+          {said ? (
+            <span className="cc-mini" style={{ flex: 'none', color: said.color, whiteSpace: 'nowrap' }}>
+              {said.text}
+            </span>
+          ) : (
+            <span className="cc-mini" style={{ flex: 'none' }}>{timeOf(line.atMs)}</span>
+          )}
+        </div>
+        {!dense && under && (
+          <div className="cc-mini" style={{ fontSize: 13, color: 'var(--cc-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {under}
+          </div>
         )}
-        <div style={{ flex: 1 }} />
+      </div>
+      <div style={{ flex: 'none', display: 'flex', alignItems: 'center', alignSelf: 'center' }}>
         <button
           className="cc-dismiss"
           onClick={(e) => {
@@ -184,57 +212,18 @@ function Row({ line, dense, said, onOpen }: { line: Line; dense: boolean; said?:
             <path d="M4 4l8 8M12 4l-8 8" />
           </svg>
         </button>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-        {item ? (
-          <div
-            style={{
-              flex: 1,
-              minWidth: 0,
-              fontSize: dense ? 13 : 14,
-              color: 'var(--cc-text)',
-              marginTop: 2,
-              lineHeight: 1.35,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {item.title || item.body || '(no text)'}
-          </div>
-        ) : (
-          <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--cc-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {line.ids.length} new
-            {!dense && (
-              <span className="cc-mini" style={{ marginLeft: 8 }}>
-                what they say isn’t shown
-              </span>
-            )}
-          </div>
-        )}
         {cue && (
-          <span aria-hidden className="cc-notify-cue" style={{ flex: 'none', width: 28, textAlign: 'center', fontSize: 15, lineHeight: 1, color: 'var(--cc-dim)' }}>
+          <span aria-hidden className="cc-notify-cue" style={{ width: 20, textAlign: 'center', fontSize: 15, lineHeight: 1, color: 'var(--cc-dim)' }}>
             ›
           </span>
         )}
       </div>
-      {!dense && item && item.body && item.title && (
-        <div
-          style={{
-            fontSize: 13,
-            color: 'var(--cc-muted)',
-            marginTop: 2,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {item.body}
-        </div>
-      )}
     </div>
   );
 }
+
+/** Newer than this is under Now; the rest under Earlier. */
+const NOW_MS = 15 * 60_000;
 
 /** How many, and from how many apps, while a focus block holds the list back. */
 function Count({ items, why }: { items: NotifyItem[]; why: string }) {
@@ -265,10 +254,17 @@ export function NotificationSink(_: WidgetProps) {
   const [filter, setFilter] = useState(ALL);
   const { open, saidOf } = useOpen();
 
-  const chips = useMemo(() => {
-    const names = new Map<string, string>();
-    for (const i of feed?.items ?? []) if (!names.has(i.app)) names.set(i.app, shortSource(i.source));
-    return [...names].sort((a, b) => a[1].localeCompare(b[1])).slice(0, 4);
+  const icons = useTopic<NotifyIconsPayload>('notify:icons')?.icons;
+
+  // Every app with a row, by name: what the menu filters by.
+  const apps = useMemo(() => {
+    const seen = new Map<string, { name: string; n: number }>();
+    for (const i of feed?.items ?? []) {
+      const a = seen.get(i.app);
+      if (a) a.n += 1;
+      else seen.set(i.app, { name: shortSource(i.source), n: 1 });
+    }
+    return [...seen].sort((a, b) => a[1].name.localeCompare(b[1].name));
   }, [feed]);
 
   if (!feed) {
@@ -352,83 +348,76 @@ export function NotificationSink(_: WidgetProps) {
     );
   }
 
-  // A chip whose app has gone from the list leaves nothing to filter by.
-  const on = chips.some(([id]) => id === filter) ? filter : ALL;
+  // An app that has gone from the list leaves nothing to filter by.
+  const on = apps.some(([id]) => id === filter) ? filter : ALL;
   const visible = feed.items.filter((i) => on === ALL || i.app === on);
   const rows = lines(visible);
   const dense = size.h < 320;
-  const onName = chips.find(([id]) => id === on)?.[1];
+  const onName = apps.find(([id]) => id === on)?.[1].name;
   const textless = REMOTE_PANEL && feed.items.length > 0 && feed.items.every((i) => i.nameOnly);
+  // Grouped by when, where there is room for the labels.
+  const grouped = size.h > 220;
+  const newest = rows[0]?.atMs ?? 0;
+  const firstEarlier = rows.findIndex((r) => newest - r.atMs > NOW_MS || Date.now() - r.atMs > NOW_MS);
+  const nowCount = firstEarlier < 0 ? rows.length : firstEarlier;
+
+  const menu =
+    apps.length > 1 && size.w >= 240 ? (
+      <MenuButton
+        label={onName ?? 'All apps'}
+        value={on}
+        onPick={setFilter}
+        items={[
+          { id: ALL, label: 'All apps', detail: feed.items.length },
+          ...apps.map(([id, a]) => ({ id, label: a.name, detail: a.n, icon: <AppIcon src={icons?.[id]} name={a.name} px={20} /> })),
+        ]}
+      />
+    ) : undefined;
 
   return (
-    <Pane label="Notifications" padded={false}>
-      {size.h > 220 && chips.length > 0 && (
-        <div
-          style={{
-            flex: 'none',
-            display: 'flex',
-            gap: 4,
-            padding: '4px 16px 8px',
-            overflow: 'hidden',
-          }}
-        >
-          {[[ALL, 'All'], ...chips].map(([id, name]) => (
-            <button
-              key={id}
-              onClick={() => setFilter(id)}
-              className={on === id ? 'cc-chip cc-chip-on' : 'cc-chip cc-bare'}
-              style={{ color: on === id ? undefined : 'var(--cc-muted)' }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
-
+    <Pane label="Notifications" padded={false} right={menu}>
       {/*
         Rows that don't fit whole wrap into a second column, which is out of
         sight: a row cut through is a tap target cut through.
       */}
-      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', flexWrap: 'wrap', alignContent: 'flex-start' }}>
+      <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', flexWrap: 'wrap', alignContent: 'flex-start', paddingTop: grouped ? 0 : 4 }}>
         {rows.length === 0 ? (
           <div style={{ margin: 'auto', width: '100%', textAlign: 'center' }}>
             <span className="cc-mini">Nothing waiting</span>
           </div>
         ) : (
-          rows.map((line) => <Row key={line.key} line={line} dense={dense} said={saidOf(line)} onOpen={open} />)
+          rows.map((line, i) => {
+            const row = <Row key={line.key} line={line} dense={dense} said={saidOf(line)} icon={icons?.[line.app]} onOpen={open} />;
+            if (!grouped || (i !== 0 && i !== nowCount)) return row;
+            // A label goes with its first row, so it never stands alone at the foot.
+            return (
+              <div key={line.key} style={{ flex: 'none', width: '100%' }}>
+                <div className="cc-sec">{i < nowCount ? 'Now' : 'Earlier'}</div>
+                {row}
+              </div>
+            );
+          })
         )}
       </div>
 
-      <div
-        style={{
-          flex: 'none',
-          height: 36,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 8px 0 16px',
-          borderTop: '1px solid var(--cc-line)',
-        }}
-      >
-        <span className="cc-mini">
+      <div className="cc-actionbar">
+        <span className="cc-mini" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {textless
             ? 'What they say stays on the PC'
             : on === ALL
               ? `${feed.items.length} shown`
               : `${visible.length} of ${feed.items.length} shown`}
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {visible.length > 0 && (
-            <button
-              className="cc-chip cc-bare"
-              style={{ color: 'var(--cc-muted)' }}
-              onClick={() => clear(visible.map((i) => i.id))}
-              title="Dismiss what the tile shows, here and in the system tray. A hidden app's stay."
-            >
-              {onName ? `Clear ${onName}` : 'Clear all'}
-            </button>
-          )}
-        </div>
+        {visible.length > 0 && (
+          <button
+            className="cc-chip cc-bare"
+            style={{ minHeight: 36, padding: '0 12px' }}
+            onClick={() => clear(visible.map((i) => i.id))}
+            title="Dismiss what the tile shows, here and in the system tray. A hidden app's stay."
+          >
+            {onName ? `Clear ${onName}` : 'Clear all'}
+          </button>
+        )}
       </div>
     </Pane>
   );

@@ -24,7 +24,8 @@ import { findLayout, useSettings } from '../core/settings';
 import { useTileSize } from '../core/TileSize';
 import { useTopic } from '../core/useTopic';
 import type { WidgetProps } from '../core/types';
-import { Pane, HEADER } from './chrome';
+import { Pane, HEADER, Tag } from './chrome';
+import type { Tone } from './chrome';
 import { registry } from './registry';
 
 /** Smaller than this, a button is too small for a finger, and the rest go behind +N. */
@@ -91,6 +92,8 @@ interface Look {
   icon: ReactNode;
   line: string | null;
   lineColor?: string;
+  /** A state worth a tag rather than a quiet line: its colour says what kind. */
+  tone?: Tone;
   /** A count on the icon's corner. */
   badge: { n: number; accent: boolean } | null;
   /** A dot under it: a window of it is open. */
@@ -179,6 +182,7 @@ export function Dock({ props }: WidgetProps) {
         icon: src ? <img src={src} width={px} height={px} alt="" style={{ display: 'block', borderRadius: px * 0.22 }} /> : <Mono name={b.name} px={px} />,
         line,
         lineColor: waiting ? 'var(--cc-accent)' : undefined,
+        tone: waiting ? 'accent' : listening && !playing ? 'ok' : notes && !playing ? 'neutral' : undefined,
         badge: waiting ? { n: waiting, accent: true } : notes ? { n: notes, accent: false } : null,
         dot: on(b, 'open') && live?.running === true,
       };
@@ -216,6 +220,7 @@ export function Dock({ props }: WidgetProps) {
             icon: <Icon glyph={mic.muted ? 'micOff' : 'mic'} size={px} color={mic.muted ? 'var(--cc-danger)' : undefined} />,
             line: mic.muted ? 'Muted' : who ? `Live · ${who}` : 'On',
             lineColor: mic.muted ? 'var(--cc-danger)' : who ? 'var(--cc-ok)' : undefined,
+            tone: mic.muted ? 'danger' : who ? 'ok' : undefined,
             alarm: mic.muted,
             lit: !mic.muted && Boolean(who),
             does: mic.muted ? 'Unmute the microphone' : 'Mute the microphone',
@@ -228,6 +233,7 @@ export function Dock({ props }: WidgetProps) {
             icon: <Icon glyph={muted ? 'soundOff' : 'sound'} size={px} color={muted ? 'var(--cc-danger)' : undefined} />,
             line: volume ? (muted ? 'Muted' : `${volume.level}%`) : null,
             lineColor: muted ? 'var(--cc-danger)' : undefined,
+            tone: muted ? 'danger' : undefined,
             alarm: muted,
             does: muted ? 'Unmute the sound' : 'Mute the sound',
           };
@@ -460,7 +466,7 @@ function Button({ b, look, said, style, f, onPress }: { b: DockButton; look: Loo
     <button className="cc-dock-btn" data-dock-btn={b.id} aria-label={look.does} style={base} {...events}>
       <span style={{ position: 'relative', display: 'inline-flex', flex: 'none' }}>
         {look.icon}
-        {look.badge && (
+        {look.badge && !(showLine && look.tone && !said) && (
           <span
             style={{
               position: 'absolute',
@@ -486,11 +492,17 @@ function Button({ b, look, said, style, f, onPress }: { b: DockButton; look: Loo
       {showName && (
         <span style={{ fontSize: narrow ? 11 : px >= 40 ? 13 : 12, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</span>
       )}
-      {showLine && (
-        <span className="cc-mini" style={{ color: lineColor, maxWidth: '100%', minHeight: 13, lineHeight: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: tight ? -1 : -3 }}>
-          {line ?? ''}
-        </span>
-      )}
+      {showLine &&
+        (look.tone && !said && line ? (
+          // A state worth noticing gets a tag; the rest is a quiet line.
+          <Tag tone={look.tone} style={{ height: 17, padding: '0 6px', fontSize: 11, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: tight ? -2 : -3 }}>
+            {line}
+          </Tag>
+        ) : (
+          <span className="cc-mini" style={{ color: lineColor, maxWidth: '100%', minHeight: 13, lineHeight: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: tight ? -1 : -3 }}>
+            {line ?? ''}
+          </span>
+        ))}
       {look.dot && <Dot />}
     </button>
   );

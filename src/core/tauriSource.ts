@@ -45,6 +45,7 @@ export const ENGINE_TOPICS = [
   'game:setup',
   'game:cs2',
   'widgets:local',
+  'notify:icons',
   'dock:apps',
   'dock:state',
   'dock:icons',
