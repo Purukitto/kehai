@@ -103,6 +103,13 @@ body {
   font-weight: 400;
 }
 
+/* A menu in a tile's title bar: the pill inside lights as a chip does. */
+.cc-menubutton:hover > span,
+.cc-menubutton[aria-expanded='true'] > span {
+  color: var(--cc-text);
+  border-color: var(--cc-line-2);
+}
+
 /* An app's own icon, or a letter where there is none: a rounded square. */
 .cc-ico {
   flex: none;

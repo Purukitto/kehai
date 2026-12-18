@@ -52,18 +52,39 @@ export function MenuButton({
 
   return (
     <>
+      {/*
+        A tile's title bar is 28 px, the smallest a finger hits, so the button
+        fills it and the pill drawn inside is the height of a tag, lined up
+        with the title rather than pressed against the tile's edge.
+      */}
       <button
         ref={button}
-        className="cc-chip"
         aria-haspopup="menu"
         aria-expanded={at !== null}
         onClick={toggle}
-        style={{ gap: 6, padding: '0 10px', borderRadius: 8, color: 'var(--cc-muted)', maxWidth: 170 }}
+        className="cc-menubutton"
+        style={{ height: 28, minWidth: 28, maxWidth: 170, padding: 0, border: 0, background: 'transparent', display: 'inline-flex', alignItems: 'flex-end', flex: 'none' }}
       >
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-        <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" style={{ flex: 'none' }} aria-hidden>
-          <path d="M1 2.5h6L4 6Z" />
-        </svg>
+        <span
+          style={{
+            height: 22,
+            minWidth: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '0 8px',
+            borderRadius: 6,
+            border: '1px solid var(--cc-line)',
+            background: 'var(--cc-pane-2)',
+            color: 'var(--cc-muted)',
+            fontSize: 12,
+          }}
+        >
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+          <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" style={{ flex: 'none' }} aria-hidden>
+            <path d="M1 2.5h6L4 6Z" />
+          </svg>
+        </span>
       </button>
       {at &&
         createPortal(

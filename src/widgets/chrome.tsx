@@ -120,7 +120,7 @@ export function AppIcon({ src, name, px, tone }: { src?: string | null; name: st
         fontSize: Math.max(10, Math.round(px * 0.42)),
         ...(src ? { background: 'transparent' } : null),
         ...(tone === 'accent' && !src
-          ? { color: 'var(--cc-accent)', background: 'color-mix(in srgb, var(--cc-accent) 16%, transparent)' }
+          ? { color: 'var(--cc-accent)', background: 'color-mix(in srgb, var(--cc-accent) 24%, transparent)' }
           : null),
       }}
     >
