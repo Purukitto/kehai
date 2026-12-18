@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::Mutex;
 use std::thread;
@@ -16,6 +16,10 @@ const INTERVAL: Duration = Duration::from_millis(3000);
 /// How long a row says its app came forward before it is cleared, as long as
 /// the panel shows what a tap did.
 const SAID: Duration = Duration::from_millis(1500);
+
+/// How big each app's icon is made: twice the panel's largest row icon, for a
+/// display scaled up.
+const ICON_PX: u32 = 64;
 
 /// Mirrors `NotifyPayload` in `src/core/payloads.ts`.
 #[derive(Serialize, Clone, Default, PartialEq)]
@@ -133,6 +137,64 @@ struct Opened {
     how: Option<How>,
     /// Why not, for the log. The panel only says it couldn't.
     reason: Option<String>,
+}
+
+/// Engine → local renderer on `notify:icons`: the own icon of each app the
+/// tile shows, by app id. Mirrors `NotifyIconsPayload`. Kept from remote
+/// panels, which draw initials instead: see `PRIVATE_TOPICS`.
+#[derive(Serialize, Clone, Default, PartialEq)]
+struct Icons {
+    icons: BTreeMap<String, String>,
+}
+
+/// Each app's icon once made, or that it has none, so it is made once.
+static ICON_CACHE: Mutex<BTreeMap<String, Option<String>>> = Mutex::new(BTreeMap::new());
+/// The apps whose icons were last sent.
+static ICONS_SENT: Mutex<Option<BTreeSet<String>>> = Mutex::new(None);
+
+/// Sends the icons of the apps in `items` when that set changes. A new app's
+/// icon is made off the caller's thread, as Windows can take a moment.
+fn publish_icons(app: &AppHandle, items: &[Item]) {
+    let wanted: BTreeSet<String> = items.iter().map(|i| i.app.clone()).collect();
+    {
+        let mut sent = ICONS_SENT.lock().unwrap_or_else(|e| e.into_inner());
+        if sent.as_ref() == Some(&wanted) {
+            return;
+        }
+        *sent = Some(wanted.clone());
+    }
+    let app = app.clone();
+    thread::spawn(move || {
+        let mut icons = BTreeMap::new();
+        for id in &wanted {
+            let known = ICON_CACHE
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(id)
+                .cloned();
+            let url = known.unwrap_or_else(|| {
+                let made = launch::icon(id, ICON_PX);
+                ICON_CACHE
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .insert(id.clone(), made.clone());
+                made
+            });
+            if let Some(url) = url {
+                icons.insert(id.clone(), url);
+            }
+        }
+        // A later change sends its own; this one is out of date.
+        if ICONS_SENT
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            != Some(&wanted)
+        {
+            return;
+        }
+        bus::publish(&app, "notify:icons", SRC, Icons { icons });
+    });
 }
 
 /// Whether the platform has anything to ask. Where it has nothing, there is no
@@ -314,7 +376,9 @@ fn open(app: &AppHandle, id: u32, ids: Vec<u32>) -> bool {
 
 fn publish_current(app: &AppHandle) {
     if GRANTED.load(Ordering::SeqCst) {
-        bus::publish(app, "sys:notify", "poller.notify", current());
+        let payload = current();
+        publish_icons(app, &payload.items);
+        bus::publish(app, "sys:notify", "poller.notify", payload);
     }
 }
 
@@ -439,6 +503,7 @@ fn read_forever(app: AppHandle) {
         }
 
         if last.as_ref() != Some(&payload) {
+            publish_icons(&app, &payload.items);
             bus::publish(&app, "sys:notify", "poller.notify", payload.clone());
             last = Some(payload);
         }

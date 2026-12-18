@@ -62,7 +62,7 @@ const POLL: Duration = Duration::from_millis(100);
 /// dock's add sheet), what came of a dock button, and the files picked for it.
 /// A game's own state is not here: a tablet shows its tile like any other, and
 /// the dock's buttons with what they know.
-const PRIVATE_TOPICS: [&str; 15] = [
+const PRIVATE_TOPICS: [&str; 16] = [
     TOPIC,
     "app:update",
     "app:displays",
@@ -75,6 +75,7 @@ const PRIVATE_TOPICS: [&str; 15] = [
     "widgets:local",
     "agents:jumped",
     "notify:opened",
+    "notify:icons",
     "dock:apps",
     "dock:opened",
     "dock:picked",
@@ -1079,6 +1080,7 @@ mod tests {
         assert!(!on("dock:apps"));
         assert!(!on("dock:opened"));
         assert!(!on("dock:picked"));
+        assert!(!on("notify:icons"));
     }
 
     #[test]

@@ -298,6 +298,15 @@ export interface NotifyPayload {
 }
 
 /** What reaches the panel from one app. Mirrors `Rule` in `notify.rs`. */
+/**
+ * Engine → local renderer on `notify:icons`: the own icon of each app the
+ * tile shows, as data URLs by app id. A remote panel never gets it and draws
+ * initials. Mirrors `Icons` in `notify.rs`.
+ */
+export interface NotifyIconsPayload {
+  icons: Record<string, string>;
+}
+
 export type NotifyRule = 'show' | 'name' | 'hide';
 
 /** What a remote panel gets: the same as here, each app and how many, or nothing. */

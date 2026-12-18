@@ -15,6 +15,7 @@ import type {
   DockAppsPayload,
   DockCommand,
   DockIconsPayload,
+  NotifyIconsPayload,
   DockOpened,
   DockPicked,
   DockPins,
@@ -776,6 +777,18 @@ export function startMockSource(options: MockOptions = {}): () => void {
       },
     });
   pubDock();
+  // Each notifying app's own icon, as the engine sends them for the tile's rows.
+  // `?notify=noicons` is a remote panel's tile, which draws initials.
+  if (notifyMode !== 'noicons') {
+    pub<NotifyIconsPayload>('notify:icons', 'mock.notify', {
+      icons: {
+        chat: APP_ICONS.chat,
+        ci: tile('#5a6b80', '#2c3747', '<path d="M20 33l8 8 16-17"/>'),
+        git: tile('#f0693b', '#b23a1c', '<circle cx="24" cy="20" r="4"/><circle cx="24" cy="44" r="4"/><circle cx="40" cy="28" r="4"/><path d="M24 24v16M40 32c0 6-8 6-14 10"/>'),
+        windows: tile('#3a8ee6', '#1b5bb5', '<path d="M17 19l13-2v14H17zM33 16.5l14-2V31H33zM17 34h13v13l-13-2zM33 34h14v15l-14-2z" fill="#fff" stroke="none"/>'),
+      },
+    });
+  }
   // Icons for what the buttons name, as the engine sends them.
   const unsubPins = bus.subscribe('dock:pins', (e) => {
     const keys = new Set((e.data as DockPins).targets.map((t) => (t.kind === 'app' || t.kind === 'game' ? `${t.kind}:${t.id}` : '')));

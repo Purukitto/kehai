@@ -9,7 +9,8 @@ import { useBreakpoint } from '../core/useBreakpoint';
 import { useTopic } from '../core/useTopic';
 import type { AgentCommand, AgentJumped, AgentSession, AgentsPayload, AgentVia, ClockPayload } from '../core/payloads';
 import type { WidgetProps } from '../core/types';
-import { Awaiting, Pane } from './chrome';
+import { AppIcon, Awaiting, HEADER, Pane, Tag } from './chrome';
+import type { Tone } from './chrome';
 
 /** What a tap did, by what the session runs in. Bringing the window forward is all it does. */
 const OPENED: Record<AgentVia, string> = {
@@ -74,13 +75,15 @@ const yours = (s: AgentSession) => s.state === 'waiting' || s.state === 'error';
  * transcript cannot tell apart from a slow command, so it is never called one.
  */
 const TOOL_LIT_MS = 30_000;
-const ROW_H = 48;
+const ROW_H = 50;
 /** Below this the tile is one line of counts instead of a list. */
 const LINE_BELOW = 120;
-/** The header and the footer, which the list fits between. */
-const CHROME_H = 28 * 2;
+/** A list's label, Waiting on you or Working. */
+const SEC_H = 28;
+/** The bar at the foot. */
+const BAR_H = 44;
 /** Room between the tile's title and its first session. */
-const LIST_TOP = 4;
+const LIST_TOP = 2;
 
 /**
  * Now, re-read on the clock's tick. The engine only sends a change of state,
@@ -100,26 +103,26 @@ export function sinceText(ms: number): string {
   return ms < 3_600_000 ? mmss(ms / 1000) : humanDuration(ms);
 }
 
-export function agentStatus(session: AgentSession, now: number): { label: string; color: string } {
+export function agentStatus(session: AgentSession, now: number): { label: string; color: string; tone: Tone } {
   switch (session.state) {
     case 'error':
-      return { label: 'Error', color: 'var(--cc-danger)' };
+      return { label: 'Error', color: 'var(--cc-danger)', tone: 'danger' };
     case 'waiting':
-      return { label: 'Your turn', color: 'var(--cc-accent)' };
+      return { label: 'Your turn', color: 'var(--cc-accent)', tone: 'accent' };
     case 'tool':
       // Sub-agents are expected to take a while, so they stay unlit.
       if (session.subagents > 0) {
         return {
           label: session.subagents + (session.subagents === 1 ? ' sub-agent' : ' sub-agents'),
           color: 'var(--cc-muted)',
+          tone: 'neutral',
         };
       }
-      return {
-        label: 'Tool',
-        color: now - session.sinceMs >= TOOL_LIT_MS ? 'var(--cc-accent-2)' : 'var(--cc-muted)',
-      };
+      return now - session.sinceMs >= TOOL_LIT_MS
+        ? { label: 'Tool', color: 'var(--cc-accent-2)', tone: 'accent-2' }
+        : { label: 'Tool', color: 'var(--cc-muted)', tone: 'neutral' };
     case 'working':
-      return { label: 'Working', color: 'var(--cc-muted)' };
+      return { label: 'Working', color: 'var(--cc-muted)', tone: 'neutral' };
   }
 }
 
@@ -149,21 +152,20 @@ const ELLIPSIS: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', 
 export function AgentRow({
   session,
   now,
-  divider = true,
   said,
   onJump,
 }: {
   session: AgentSession;
   now: number;
-  divider?: boolean;
   said?: Said;
   onJump?: (session: AgentSession) => void;
 }) {
   const status = agentStatus(session, now);
   const [pressed, setPressed] = useState(false);
   const tappable = Boolean(onJump && session.via);
+  const mine = yours(session);
   // Only where the next move is yours, and never on a tablet, which can't go.
-  const cue = tappable && yours(session) && !ON_TABLET;
+  const cue = tappable && mine && !ON_TABLET;
   const go = () => onJump?.(session);
   return (
     <div
@@ -183,44 +185,53 @@ export function AgentRow({
         display: 'flex',
         alignItems: 'center',
         gap: 12,
-        padding: '0 16px',
-        borderTop: divider ? '1px solid var(--cc-line)' : '1px solid transparent',
+        margin: '0 8px',
+        padding: '0 8px',
+        borderRadius: 12,
         minWidth: 0,
         cursor: tappable ? 'pointer' : undefined,
-        background: pressed ? 'var(--cc-pane-2)' : undefined,
+        // Whose move it is reads from across the room: the row is lit, faintly.
+        background: pressed ? 'var(--cc-pane-2)' : mine ? 'color-mix(in srgb, var(--cc-accent) 7%, transparent)' : undefined,
       }}
     >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, color: 'var(--cc-text)', ...ELLIPSIS }}>{session.project}</div>
+      <AppIcon name={session.project} px={30} tone={mine ? 'accent' : undefined} />
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <span className="cc-title" style={{ flex: '0 1 auto', minWidth: 0, fontSize: 14, ...ELLIPSIS }}>
+          {session.project}
+        </span>
         {session.worktree && (
-          <div className="cc-mini" style={{ marginTop: 2, ...ELLIPSIS }}>
+          <span className="cc-mini" style={{ flex: '1 1 0', minWidth: 24, ...ELLIPSIS }}>
             {session.worktree}
-          </div>
+          </span>
         )}
       </div>
-      <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
-        <span style={{ fontSize: 13, fontWeight: 500, color: status.color, whiteSpace: 'nowrap' }}>{status.label}</span>
-        {said ? (
-          <span className="cc-mini" style={{ color: said.color, whiteSpace: 'nowrap' }}>
-            {said.text}
-          </span>
-        ) : (
-          <span className="cc-mini" style={{ whiteSpace: 'nowrap' }}>
+      {said ? (
+        <span className="cc-mini" style={{ flex: 'none', color: said.color, whiteSpace: 'nowrap' }}>
+          {said.text}
+        </span>
+      ) : (
+        <>
+          <span className="cc-mini" style={{ flex: 'none', whiteSpace: 'nowrap' }}>
             {sinceText(now - session.sinceMs)}
-            {cue && <span style={{ color: 'var(--cc-accent)' }}> · Go to ›</span>}
           </span>
-        )}
-      </div>
+          <Tag tone={status.tone}>{status.label}</Tag>
+        </>
+      )}
+      {cue && (
+        <span aria-hidden style={{ flex: 'none', width: 12, marginLeft: -4, fontSize: 15, lineHeight: 1, color: 'var(--cc-accent)' }}>
+          ›
+        </span>
+      )}
     </div>
   );
 }
 
 /** The whole list in two words. With none waiting, how many are busy says they are not stuck. */
-export function agentSummary(agents: AgentsPayload): { text: string; color: string } {
+export function agentSummary(agents: AgentsPayload): { text: string; color: string; tone: Tone } {
   const waiting = waitingOnYou(agents);
-  if (waiting > 0) return { text: waiting + ' waiting', color: 'var(--cc-accent)' };
-  if (agents.sessions.length > 0) return { text: agents.sessions.length + ' at work', color: 'var(--cc-muted)' };
-  return { text: 'Idle', color: 'var(--cc-dim)' };
+  if (waiting > 0) return { text: waiting + ' waiting', color: 'var(--cc-accent)', tone: 'accent' };
+  if (agents.sessions.length > 0) return { text: agents.sessions.length + ' at work', color: 'var(--cc-muted)', tone: 'quiet' };
+  return { text: 'Idle', color: 'var(--cc-dim)', tone: 'quiet' };
 }
 
 export function Agents({ props }: WidgetProps) {
@@ -316,41 +327,57 @@ export function Agents({ props }: WidgetProps) {
     );
   }
 
-  const fit = Math.max(1, Math.floor((size.h - CHROME_H - LIST_TOP) / ROW_H));
-  const shown = agents.sessions.slice(0, fit);
-  const hidden = agents.sessions.length - shown.length;
+  // Whose move it is first, under its own label, then the rest.
+  const waiting = agents.sessions.filter(yours);
+  const working = agents.sessions.filter((s) => !yours(s));
+  // The one waiting longest, which the bar at the foot goes to.
+  const next = waiting.filter((s) => s.via).sort((a, b) => a.sinceMs - b.sinceMs)[0];
+  const bar = Boolean(next) && !ON_TABLET;
+  const labels = (waiting.length > 0 ? 1 : 0) + (working.length > 0 ? 1 : 0);
+  const room = size.h - HEADER - LIST_TOP - labels * SEC_H;
+  let fit = Math.max(1, Math.floor((room - (bar ? BAR_H : 0)) / ROW_H));
+  if (!bar && fit < agents.sessions.length) fit = Math.max(1, Math.floor((room - BAR_H) / ROW_H));
+  const shownWaiting = waiting.slice(0, fit);
+  const shownWorking = working.slice(0, Math.max(0, fit - shownWaiting.length));
+  const hidden = agents.sessions.length - shownWaiting.length - shownWorking.length;
+  const nextSaid = next ? said[next.id] : undefined;
 
   return (
-    <Pane
-      label="Agents"
-      padded={false}
-      right={<span style={{ color: head.color }}>{head.text}</span>}
-    >
-      {/* Lines only between sessions: the title is not one of them. */}
+    <Pane label="Agents" padded={false} right={<Tag tone={head.tone}>{head.text}</Tag>}>
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', paddingTop: LIST_TOP }}>
-        {shown.length === 0 ? (
+        {agents.sessions.length === 0 ? (
           <div style={{ margin: 'auto', textAlign: 'center' }}>
             <span className="cc-mini">No sessions in the last hour</span>
           </div>
         ) : (
-          shown.map((session, i) => (
-            <AgentRow key={session.id} session={session} now={now} divider={i > 0} said={said[session.id]} onJump={jump} />
-          ))
+          <>
+            {shownWaiting.length > 0 && <div className="cc-sec">Waiting on you</div>}
+            {shownWaiting.map((session) => (
+              <AgentRow key={session.id} session={session} now={now} said={said[session.id]} onJump={jump} />
+            ))}
+            {shownWorking.length > 0 && <div className="cc-sec">Working</div>}
+            {shownWorking.map((session) => (
+              <AgentRow key={session.id} session={session} now={now} said={said[session.id]} onJump={jump} />
+            ))}
+          </>
         )}
       </div>
-      {hidden > 0 && (
-        <div
-          style={{
-            flex: 'none',
-            height: 28,
-            display: 'flex',
-            alignItems: 'center',
-            padding: '0 16px',
-            borderTop: '1px solid var(--cc-line)',
-          }}
-        >
-          <span className="cc-mini">{hidden} more</span>
+      {bar && next ? (
+        <div className="cc-actionbar">
+          <AppIcon name={next.project} px={20} tone="accent" />
+          <span className="cc-mini" style={{ flex: 1, minWidth: 0, color: nextSaid ? nextSaid.color : 'var(--cc-muted)', ...ELLIPSIS }}>
+            {nextSaid ? nextSaid.text : hidden > 0 ? `${name(next)} is waiting · ${hidden} more` : `${name(next)} is waiting on you`}
+          </span>
+          <button className="cc-chip cc-primary" style={{ minHeight: 34, padding: '0 16px' }} onClick={() => jump(next)}>
+            Go to it
+          </button>
         </div>
+      ) : (
+        hidden > 0 && (
+          <div className="cc-actionbar">
+            <span className="cc-mini">{hidden} more</span>
+          </div>
+        )
       )}
     </Pane>
   );

@@ -339,22 +339,24 @@ export function usePress(useLayout: (id: string) => void) {
     }, steps.length * 150 + 600);
   };
 
-  const press = (b: DockButton, flip: () => void) => {
+  /** Whether it acted, rather than asking for a second tap or for the PC. */
+  const press = (b: DockButton, flip: () => void): boolean => {
     if (ON_TABLET) {
       say(b.id, { text: 'Press it on the PC', color: 'var(--cc-muted)' });
-      return;
+      return false;
     }
     if (b.kind === 'toggle') {
       flip();
-      return;
+      return true;
     }
     // Opening something takes the front, which a stray tap mid-game must not.
     if (!sure(b.id)) {
       say(b.id, { text: 'Tap again', color: 'var(--cc-accent)' }, SURE_MS);
-      return;
+      return false;
     }
     if (b.kind === 'scene') run(b, b.steps ?? []);
     else if (b.target) open(b.id, b.target, b.name);
+    return true;
   };
 
   const saidOf = (id: string): Said | undefined => said[id];

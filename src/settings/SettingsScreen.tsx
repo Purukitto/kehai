@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+/// <reference types="vite/client" />
+import { useEffect, useRef, useState } from 'react';
 import { DisplayMap, displayLabel } from '../components/DisplayMap';
 import { GameIcon, GameSetup } from '../components/GameSetup';
 import { OptionsSheet } from '../components/OptionsSheet';
@@ -66,6 +67,96 @@ const NAV_ICON: Record<Section, string> = {
   REMOTE: 'M1.8 2.6h12.4v8.6H1.8zM5.4 13.8h5.2M8 11.2v2.6',
   ABOUT: 'M8 1.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 1 0 0-12.4M8 7.2v4M8 4.9v.1',
 };
+
+/**
+ * What search finds, by the name each row goes by on its page, and words
+ * someone might type for it instead. Rows named by a widget are added from
+ * the registry. In development, a row on screen missing from here is logged.
+ */
+const FINDABLE: { section: Section; label: string; also?: string }[] = [
+  { section: 'LAYOUT', label: 'Presets', also: 'stage panel ambient layouts use' },
+  { section: 'LAYOUT', label: 'Yours', also: 'copy rename delete export import arrange my layouts' },
+  { section: 'LAYOUT', label: 'On this layout', also: 'add remove tiles widgets on screen arrange' },
+  { section: 'APPEARANCE', label: 'Colours', also: 'theme colour color obsidian phosphor ice' },
+  { section: 'APPEARANCE', label: 'This display', also: 'backlight brightness ddc' },
+  { section: 'APPEARANCE', label: 'Brightness', also: 'backlight ddc screen level' },
+  { section: 'APPEARANCE', label: 'Not available here', also: 'brightness backlight' },
+  { section: 'APPEARANCE', label: 'At night', also: 'night dim dark evening' },
+  { section: 'APPEARANCE', label: 'Dim at night', also: 'night dark evening' },
+  { section: 'APPEARANCE', label: 'Between', also: 'night hours times dim' },
+  { section: 'APPEARANCE', label: 'How dim', also: 'night level darker' },
+  { section: 'APPEARANCE', label: 'When you’re away', also: 'away idle quiet presence' },
+  { section: 'APPEARANCE', label: 'Quiet the panel after', also: 'away idle quiet minutes' },
+  { section: 'APPEARANCE', label: 'While it’s quiet, show', also: 'away idle clock nothing dimmed' },
+  { section: 'WINDOW', label: 'Display', also: 'monitor screen which display move' },
+  { section: 'WINDOW', label: 'Fill the display', also: 'fullscreen full screen f11' },
+  { section: 'WINDOW', label: 'When the display is missing', also: 'unplugged monitor window' },
+  { section: 'WINDOW', label: 'Tray', also: 'taskbar notification area icon' },
+  { section: 'WINDOW', label: 'Taskbar button', also: 'tray icon' },
+  { section: 'WINDOW', label: 'When Kehai starts', also: 'launch hidden tray start' },
+  { section: 'WINDOW', label: 'Start with Windows', also: 'autostart startup login sign-in boot' },
+  { section: 'WINDOW', label: 'Auto-hide the top bar', also: 'header bar hide' },
+  { section: 'WINDOW', label: 'Fullscreen', also: 'f11 full screen' },
+  { section: 'SOURCES', label: 'Processor', also: 'cpu' },
+  { section: 'SOURCES', label: 'Memory', also: 'ram mem swap' },
+  { section: 'SOURCES', label: 'Graphics', also: 'gpu video card' },
+  { section: 'SOURCES', label: 'Network', also: 'net throughput wifi ethernet' },
+  { section: 'SOURCES', label: 'Disk', also: 'drive storage volumes' },
+  { section: 'SOURCES', label: 'Focus timer', also: 'pomodoro sprint' },
+  { section: 'SOURCES', label: 'Focus block', also: 'pomodoro minutes length' },
+  { section: 'SOURCES', label: 'Break', also: 'pomodoro rest minutes' },
+  { section: 'SOURCES', label: 'Sprints per round', also: 'pomodoro' },
+  { section: 'SOURCES', label: 'Agent tokens', also: 'tokens usage llm' },
+  { section: 'SOURCES', label: 'Token budget', also: 'limit plan budget' },
+  { section: 'SOURCES', label: 'Agent sessions', also: 'agents coding' },
+  { section: 'SOURCES', label: 'Transcript folder', also: 'projects jsonl path' },
+  { section: 'SOURCES', label: 'Media session', also: 'music now playing spotify' },
+  { section: 'SOURCES', label: 'Notifications', also: 'toasts allow apps' },
+  { section: 'REMOTE', label: 'This computer', also: 'remote panel tablet phone' },
+  { section: 'REMOTE', label: 'Serve a remote panel', also: 'tablet phone network server' },
+  { section: 'REMOTE', label: 'Allow control', also: 'remote buttons' },
+  { section: 'REMOTE', label: 'Status', also: 'remote port address' },
+  { section: 'REMOTE', label: 'Pair a tablet or phone', also: 'qr code pairing link' },
+  { section: 'REMOTE', label: 'New key', also: 'pairing key revoke' },
+  { section: 'REMOTE', label: 'Address', also: 'network ip' },
+  { section: 'REMOTE', label: 'This panel', also: 'remote' },
+  { section: 'REMOTE', label: 'Forget the key', also: 'unpair' },
+  { section: 'ABOUT', label: 'Version', also: 'about' },
+  { section: 'ABOUT', label: 'Updates', also: 'update upgrade install new version' },
+  { section: 'ABOUT', label: 'Check automatically', also: 'updates daily' },
+  { section: 'ABOUT', label: 'Problems', also: 'errors warnings' },
+  { section: 'ABOUT', label: 'Log', also: 'logs copy debug' },
+  { section: 'ABOUT', label: 'More detail', also: 'log verbose debug' },
+  { section: 'ABOUT', label: 'Report a bug', also: 'issue github feedback' },
+  { section: 'ABOUT', label: 'Support Kehai', also: 'donate coffee' },
+  { section: 'ABOUT', label: 'Run setup again', also: 'first run setup wizard' },
+  { section: 'ABOUT', label: 'Reset everything', also: 'defaults factory clear' },
+];
+
+/** What a search finds: pages by name, then rows, best first, a handful at most. */
+function find(query: string, widgets: { label: string; game: boolean }[]): { section: Section; label: string }[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const all = [
+    ...NAV.map((section) => ({ section, label: NAV_NAME[section], also: '', page: true })),
+    ...FINDABLE.map((f) => ({ ...f, also: f.also ?? '', page: false })),
+    ...widgets.map((w) => ({ section: (w.game ? 'SOURCES' : 'WIDGETS') as Section, label: w.label, also: 'widget', page: false })),
+  ];
+  const score = (f: (typeof all)[number]) => {
+    const l = f.label.toLowerCase();
+    if (l.startsWith(q)) return 0;
+    if (l.split(/\s+/).some((w) => w.startsWith(q))) return 1;
+    if (l.includes(q)) return 2;
+    if (f.also.split(/\s+/).some((w) => w.startsWith(q))) return 3;
+    return 9;
+  };
+  return all
+    .map((f) => ({ f, s: score(f) }))
+    .filter((x) => x.s < 9)
+    .sort((a, b) => a.s - b.s)
+    .slice(0, 8)
+    .map(({ f }) => ({ section: f.section, label: f.page ? '' : f.label }));
+}
 
 /**
  * Autostart lives behind the OS, not in our settings file, so the toggle has to
@@ -214,6 +305,7 @@ function SourceRow({ label, topic, desc }: { label: string; topic: string; desc:
   const live = value !== undefined && value !== null && !refused;
   return (
     <div
+      data-find-row
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -224,7 +316,9 @@ function SourceRow({ label, topic, desc }: { label: string; topic: string; desc:
     >
       <span style={{ width: 6, height: 6, flex: 'none', background: live ? 'var(--cc-ok)' : 'var(--cc-line-2)' }} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 12 }}>{label}</div>
+        <div data-find-label className="cc-title" style={{ fontSize: 12 }}>
+          {label}
+        </div>
         <div className="cc-mini" style={{ marginTop: 4 }}>
           {refused && value?.reason ? value.reason : desc}
         </div>
@@ -491,7 +585,9 @@ function NotifyRow() {
     >
       <span style={{ width: 6, height: 6, flex: 'none', background: live ? 'var(--cc-ok)' : 'var(--cc-line-2)' }} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 12 }}>Notifications</div>
+        <div data-find-label className="cc-title" style={{ fontSize: 12 }}>
+          Notifications
+        </div>
         <div className="cc-mini" style={{ marginTop: 4, lineHeight: 1.5 }}>
           {pending
             ? 'Not read until you allow it. Kehai then reads the title and text of each one, and keeps none of them.'
@@ -532,8 +628,10 @@ function DisplayRows({ state }: { state: DisplaysPayload }) {
   const target = state.chosen ?? state.current;
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
-        <span className="cc-label">Display</span>
+      <div data-find-row style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 10 }}>
+        <span data-find-label className="cc-label">
+          Display
+        </span>
         <span className="cc-mini">
           {state.missing
             ? `${displayLabel({ name: state.chosenName, number: state.chosenNumber })} is not connected, so Kehai is in a window on the main display until it is.`
@@ -588,11 +686,13 @@ export function TranscriptRootRow({ value, onCommit }: { value: string | null; o
   // Laid out as a SourceRow with no dot, so it reads as part of the agent rows
   // above, which both read this folder, rather than as a separate source.
   return (
-    <div style={WRAP_ROW}>
+    <div data-find-row style={WRAP_ROW}>
       <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', gap: 14 }}>
         <span style={{ width: 6, flex: 'none' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12 }}>Transcript folder</div>
+          <div data-find-label className="cc-title" style={{ fontSize: 12 }}>
+            Transcript folder
+          </div>
           <div className="cc-mini" style={{ marginTop: 4, lineHeight: 1.5 }}>
             One subfolder per project, each holding .jsonl transcripts. Blank uses ~/.claude/projects.
           </div>
@@ -632,11 +732,13 @@ export function TranscriptRootRow({ value, onCommit }: { value: string | null; o
  */
 function SubRow({ label, desc, children }: { label: string; desc: string; children: React.ReactNode }) {
   return (
-    <div style={WRAP_ROW}>
+    <div data-find-row style={WRAP_ROW}>
       <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', gap: 14 }}>
         <span style={{ width: 6, flex: 'none' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 12 }}>{label}</div>
+          <div data-find-label className="cc-title" style={{ fontSize: 12 }}>
+            {label}
+          </div>
           <div className="cc-mini" style={{ marginTop: 4, lineHeight: 1.5 }}>
             {desc}
           </div>
@@ -1655,6 +1757,52 @@ export function SettingsScreen({
   const [confirmReset, setConfirmReset] = useConfirm();
   const [confirmDelete, setConfirmDelete] = useConfirm();
 
+  // Search: what it found, and the row a pick goes to once its page is open.
+  const [query, setQuery] = useState('');
+  const [finding, setFinding] = useState<string | null>(null);
+  const page = useRef<HTMLDivElement | null>(null);
+  const found = find(
+    query,
+    widgetNames.map((n) => ({ label: registry[n]?.name ?? n, game: Boolean(registry[n]?.game) }))
+  );
+  const go = (to: { section: Section; label: string }) => {
+    setSection(to.section);
+    setQuery('');
+    setFinding(to.label || null);
+    if (!to.label) page.current?.scrollTo({ top: 0 });
+  };
+  useEffect(() => {
+    if (!finding || !page.current) return;
+    const root = page.current;
+    // The row's own name first, then any text that starts with it, as a
+    // widget's name on its card does.
+    const named = [...root.querySelectorAll<HTMLElement>('[data-find-label]')].find((el) => el.textContent?.trim() === finding);
+    const leaf =
+      named ??
+      [...root.querySelectorAll<HTMLElement>('div, span')].find((el) => el.children.length === 0 && el.textContent?.trim().startsWith(finding));
+    setFinding(null);
+    if (!leaf) return;
+    const row = leaf.closest<HTMLElement>('[data-find-row]') ?? leaf.parentElement ?? leaf;
+    row.scrollIntoView({ block: 'center' });
+    row.classList.remove('cc-found');
+    // Restarts the fade on a second find of the same row.
+    void row.offsetWidth;
+    row.classList.add('cc-found');
+    const t = window.setTimeout(() => row.classList.remove('cc-found'), 2600);
+    return () => window.clearTimeout(t);
+  }, [finding, section]);
+  // A row search can't find is a row nobody can search for.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !page.current) return;
+    const names = new Set(FINDABLE.filter((f) => f.section === section).map((f) => f.label));
+    for (const el of page.current.querySelectorAll('[data-find-label]')) {
+      const text = el.textContent?.trim() ?? '';
+      if (section === 'LAYOUT' || section === 'WIDGETS' || names.has(text)) continue;
+      if (widgetNames.some((n) => (registry[n]?.name ?? n) === text)) continue;
+      console.warn(`settings search: "${text}" on ${NAV_NAME[section]} is not in FINDABLE`);
+    }
+  });
+
   // What the buttons under the cards act on. Selecting is not using: only USE
   // changes the screen.
   const [selectedId, setSelectedId] = useState(settings.layoutId);
@@ -1740,12 +1888,37 @@ export function SettingsScreen({
           <circle cx="8" cy="8" r="2.4" />
           <path d="M8 1.4v2M8 12.6v2M1.4 8h2M12.6 8h2M3.3 3.3l1.4 1.4M11.3 11.3l1.4 1.4M12.7 3.3l-1.4 1.4M4.7 11.3l-1.4 1.4" />
         </svg>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>Settings</span>
+        <span style={{ fontSize: 14, fontWeight: 600, width: rail ? undefined : 178, flex: 'none' }}>Settings</span>
+        {/* Typing finds a setting; a touchscreen, or a window too narrow to list what it found, has the pages instead. */}
+        {!rail && (
+          <div
+            className="cc-keyboard-only"
+            style={{ flex: '0 1 460px', minWidth: 0, height: 30, display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px', borderRadius: 10, background: 'var(--cc-inset)', border: '1px solid var(--cc-line)' }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--cc-muted)" strokeWidth="2" aria-hidden style={{ flex: 'none' }}>
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-4-4" />
+            </svg>
+            <input
+              aria-label="Find a setting"
+              placeholder="Find a setting"
+              value={query}
+              spellCheck={false}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && found[0]) go(found[0]);
+                if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  if (query) setQuery('');
+                  else e.currentTarget.blur();
+                }
+              }}
+              style={{ flex: 1, minWidth: 0, font: 'inherit', fontSize: 13, color: 'var(--cc-text)', background: 'transparent', border: 0, outline: 'none' }}
+            />
+            {query ? <span className="cc-mini" style={{ flex: 'none' }}>{found.length === 0 ? 'nothing' : `${found.length} found`}</span> : null}
+          </div>
+        )}
         <div style={{ flex: 1 }} />
-        <span className="cc-mini">Changes apply immediately</span>
-        <button className="cc-chip" style={{ padding: '6px 14px' }} onClick={onClose}>
-          Close
-        </button>
       </div>
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
@@ -1761,6 +1934,42 @@ export function SettingsScreen({
             overflowY: 'auto',
           }}
         >
+          {query && !rail && (
+            <>
+              <div className="cc-sec" style={{ padding: '6px 20px 6px' }}>
+                {found.length === 0 ? 'Nothing found' : 'Found'}
+              </div>
+              {found.map((f, i) => (
+                <button
+                  key={`${f.section}:${f.label}`}
+                  onClick={() => go(f)}
+                  style={{
+                    flex: 'none',
+                    minHeight: 44,
+                    margin: '0 8px',
+                    padding: '6px 12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    gap: 2,
+                    border: 0,
+                    borderRadius: 12,
+                    background: i === 0 ? 'var(--cc-line)' : 'transparent',
+                    color: 'var(--cc-text)',
+                    textAlign: 'left',
+                  }}
+                >
+                  <span className="cc-title" style={{ fontSize: 13, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {f.label || NAV_NAME[f.section]}
+                  </span>
+                  <span className="cc-mini">{f.label ? NAV_NAME[f.section] : 'Page'}</span>
+                </button>
+              ))}
+              <div className="cc-sec" style={{ padding: '14px 20px 6px' }}>
+                Pages
+              </div>
+            </>
+          )}
           {NAV.map((n) => (
             <button
               key={n}
@@ -1789,17 +1998,9 @@ export function SettingsScreen({
               {!rail && <span style={{ fontSize: 14, flex: 1 }}>{NAV_NAME[n]}</span>}
             </button>
           ))}
-          <div style={{ flex: 1 }} />
-          {!rail && display.height >= 560 && (
-            <div style={{ padding: '16px 18px', borderTop: '1px solid var(--cc-line)' }}>
-              <span className="cc-mini" style={{ fontSize: 12, lineHeight: 1.7, display: 'block' }}>
-                Every change is saved as you make it. There is no file to edit and nothing to restart.
-              </span>
-            </div>
-          )}
         </div>
 
-        <div style={{ flex: 1, padding: rail ? '22px 20px' : '26px 30px', minWidth: 0, overflowY: 'auto' }}>
+        <div ref={page} style={{ flex: 1, padding: rail ? '22px 20px' : '26px 30px', minWidth: 0, overflowY: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
             <span className="cc-display" style={{ fontSize: 34 }}>{NAV_NAME[section]}</span>
             {note && <span className="cc-mini" style={{ color: 'var(--cc-accent)' }}>{note}</span>}
@@ -2271,6 +2472,15 @@ export function SettingsScreen({
             </div>
           )}
         </div>
+      </div>
+      <div className="cc-actionbar" style={{ height: 48, background: 'var(--cc-pane)' }}>
+        <span className="cc-mini" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {rail ? 'Every change is saved as you make it.' : 'Every change is saved as you make it. There is no file to edit and nothing to restart.'}
+        </span>
+        <button className="cc-chip" style={{ minHeight: 36, padding: '0 16px', gap: 8 }} onClick={onClose}>
+          Close
+          <span className="cc-key">Esc</span>
+        </button>
       </div>
       {optionsFor && (
         <OptionsSheet

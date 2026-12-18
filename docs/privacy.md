@@ -104,6 +104,10 @@ notification on its way to the notification server, the id the server gives it a
 word of it closing, and nothing else — the same access `dbus-monitor` uses, which any
 program running as you already has.
 
+To draw each row's icon, Kehai asks Windows for the icon of the Start menu entry with
+the notification's app id, once per app, and keeps it in memory until Kehai quits. The
+icons go to this panel only, never to a remote panel.
+
 Each app can be set to show only its name, or to hide, in the Notifications options.
 Kehai applies that as it reads them, so a hidden app's notifications, and a name-only
 app's text, never reach the panel or the network. Remote panels see names and counts

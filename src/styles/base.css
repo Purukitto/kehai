@@ -40,12 +40,153 @@ body {
   letter-spacing: -0.04em;
 }
 
-/* A tile: glass over the page's glow, rounded, lifted a little. */
+/* A tile: glass over the page's glow, rounded, lifted a little, its top edge
+   catching the light as the edge of a pane of glass does. */
 .cc-card {
   background: var(--cc-pane);
   border: 1px solid var(--cc-line);
   border-radius: 20px;
-  box-shadow: 0 4px 24px rgb(0 0 0 / 0.4);
+  box-shadow: var(--cc-lit), 0 4px 24px rgb(0 0 0 / 0.4);
+}
+
+/* The lit top edge, as a shadow inside the border: one pixel of the text
+   colour, faint, so every theme's glass catches its own light. */
+:root {
+  --cc-lit: inset 0 1px 0 color-mix(in srgb, var(--cc-text) 7%, transparent);
+}
+
+/*
+ * A row in a list, the same everywhere: the thing's own icon, what it is in a
+ * heavier weight, where it is from dimmer beside it, and on the right when and
+ * in what state. The title is the one weight above the body on the panel.
+ */
+.cc-title {
+  font-weight: 500;
+  color: var(--cc-text);
+}
+
+/* A state, in a small tinted tag. The colour says what kind; the words say what. */
+.cc-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--cc-text);
+  background: color-mix(in srgb, var(--cc-text) 9%, transparent);
+}
+.cc-tag-accent {
+  color: var(--cc-accent);
+  background: color-mix(in srgb, var(--cc-accent) 16%, transparent);
+}
+.cc-tag-accent-2 {
+  color: var(--cc-accent-2);
+  background: color-mix(in srgb, var(--cc-accent-2) 14%, transparent);
+}
+.cc-tag-ok {
+  color: var(--cc-ok);
+  background: color-mix(in srgb, var(--cc-ok) 14%, transparent);
+}
+.cc-tag-danger {
+  color: var(--cc-danger);
+  background: color-mix(in srgb, var(--cc-danger) 15%, transparent);
+}
+.cc-tag-quiet {
+  color: var(--cc-muted);
+  background: transparent;
+  padding: 0;
+  font-weight: 400;
+}
+
+/* An app's own icon, or a letter where there is none: a rounded square. */
+.cc-ico {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 24%;
+  background: var(--cc-pane-2);
+  color: var(--cc-muted);
+  font-weight: 500;
+  line-height: 1;
+}
+.cc-ico img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* What a list is grouped by: small, dim, above its rows. */
+.cc-sec {
+  flex: none;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--cc-dim);
+  padding: 10px 16px 6px;
+  white-space: nowrap;
+}
+
+/*
+ * The foot of a list: what is in hand on the left, the one thing to do with
+ * it on the right. Tall enough for a finger.
+ */
+.cc-actionbar {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 16px;
+  border-top: 1px solid var(--cc-line);
+  background: color-mix(in srgb, #000 16%, transparent);
+  min-width: 0;
+}
+
+/* A key to press, where there is a keyboard. A touchscreen gets none. */
+.cc-key {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--cc-line-2);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--cc-muted);
+  background: var(--cc-pane-2);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  /* Over any inline display: what only a keyboard can use goes entirely. */
+  .cc-key,
+  .cc-keyboard-only {
+    display: none !important;
+  }
+}
+
+/* A setting found by search, for a moment after the page opens on it. */
+@keyframes cc-found {
+  from {
+    background-color: color-mix(in srgb, var(--cc-accent) 12%, transparent);
+  }
+}
+.cc-found {
+  animation: cc-found 2400ms ease-out;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-found {
+    animation: none;
+    background-color: color-mix(in srgb, var(--cc-accent) 8%, transparent);
+  }
 }
 
 /* Something waiting on you. The one glow the panel has, and it does not move. */
@@ -62,7 +203,7 @@ body {
   -webkit-backdrop-filter: blur(40px) saturate(120%);
   backdrop-filter: blur(40px) saturate(120%);
   border: 1px solid var(--cc-line);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+  box-shadow: var(--cc-lit), 0 16px 48px rgb(0 0 0 / 0.5);
 }
 
 button {
