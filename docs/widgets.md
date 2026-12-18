@@ -99,8 +99,9 @@ Remote panels see each app's name and how many unless the options say otherwise:
 **Same as here**, **Name only** or **Nothing**.
 
 Each row leads with the app's own icon, as Windows draws it, then what it says, with
-the app's name dimmer beside it and the time on the right. Where the tile has room,
-rows are under **Now**, the last 15 minutes, and **Earlier**. With more than one app,
+the time on the right and, in a tile wide enough for it, the app's name dimmer beside
+the text. In a tile tall enough for two lines a row, rows are under **Now**, the last
+15 minutes, and **Earlier**. With more than one app,
 **All apps** in the tile's corner shows one app's rows at a time. A remote panel draws
 each app's initials instead of its icon.
 

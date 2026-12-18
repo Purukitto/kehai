@@ -154,11 +154,14 @@ export function AgentRow({
   now,
   said,
   onJump,
+  tagged = true,
 }: {
   session: AgentSession;
   now: number;
   said?: Said;
   onJump?: (session: AgentSession) => void;
+  /** Off under a label that already says the state, as Waiting on you does. */
+  tagged?: boolean;
 }) {
   const status = agentStatus(session, now);
   const [pressed, setPressed] = useState(false);
@@ -190,8 +193,9 @@ export function AgentRow({
         borderRadius: 12,
         minWidth: 0,
         cursor: tappable ? 'pointer' : undefined,
-        // Whose move it is reads from across the room: the row is lit, faintly.
-        background: pressed ? 'var(--cc-pane-2)' : mine ? 'color-mix(in srgb, var(--cc-accent) 7%, transparent)' : undefined,
+        // Whose move it is shows in its icon and its tag; a lit row would run
+        // into the next when several wait.
+        background: pressed ? 'var(--cc-pane-2)' : undefined,
       }}
     >
       <AppIcon name={session.project} px={30} tone={mine ? 'accent' : undefined} />
@@ -214,7 +218,7 @@ export function AgentRow({
           <span className="cc-mini" style={{ flex: 'none', whiteSpace: 'nowrap' }}>
             {sinceText(now - session.sinceMs)}
           </span>
-          <Tag tone={status.tone}>{status.label}</Tag>
+          {tagged && <Tag tone={status.tone}>{status.label}</Tag>}
         </>
       )}
       {cue && (
@@ -353,7 +357,7 @@ export function Agents({ props }: WidgetProps) {
           <>
             {shownWaiting.length > 0 && <div className="cc-sec">Waiting on you</div>}
             {shownWaiting.map((session) => (
-              <AgentRow key={session.id} session={session} now={now} said={said[session.id]} onJump={jump} />
+              <AgentRow key={session.id} session={session} now={now} said={said[session.id]} onJump={jump} tagged={session.state !== 'waiting'} />
             ))}
             {shownWorking.length > 0 && <div className="cc-sec">Working</div>}
             {shownWorking.map((session) => (
@@ -366,7 +370,7 @@ export function Agents({ props }: WidgetProps) {
         <div className="cc-actionbar">
           <AppIcon name={next.project} px={20} tone="accent" />
           <span className="cc-mini" style={{ flex: 1, minWidth: 0, color: nextSaid ? nextSaid.color : 'var(--cc-muted)', ...ELLIPSIS }}>
-            {nextSaid ? nextSaid.text : hidden > 0 ? `${name(next)} is waiting · ${hidden} more` : `${name(next)} is waiting on you`}
+            {nextSaid ? nextSaid.text : waiting.length > 1 ? `${next.project}, waiting longest` : `${next.project} is waiting`}
           </span>
           <button className="cc-chip cc-primary" style={{ minHeight: 34, padding: '0 16px' }} onClick={() => jump(next)}>
             Go to it

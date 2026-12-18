@@ -9,6 +9,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Befo
 
 ## [Unreleased]
 
+### Fixed
+
+- The Notifications tile's **All apps** button lines up with the tile's title instead
+  of pressing against its top edge.
+- In a narrow Notifications tile, what a notification says keeps its line: the app's
+  name beside it is left out there, as its icon already names it, and the Now and
+  Earlier labels only appear in a tile tall enough for two lines a row.
+- Several agents waiting no longer run together into one lit block. Under **Waiting on
+  you** each shows how long it has waited, without a **Your turn** tag on every row,
+  and the bar at the foot names the one waiting longest in a few words.
+
 ## [0.17.0] - 2026-12-18
 
 ### Added

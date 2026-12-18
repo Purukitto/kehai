@@ -130,7 +130,22 @@ const onKey = (go: () => void) => (e: KeyboardEvent) => {
   }
 };
 
-function Row({ line, dense, said, icon, onOpen }: { line: Line; dense: boolean; said?: Said; icon?: string; onOpen?: (line: Line) => void }) {
+function Row({
+  line,
+  dense,
+  said,
+  icon,
+  showSource,
+  onOpen,
+}: {
+  line: Line;
+  dense: boolean;
+  said?: Said;
+  icon?: string;
+  /** The app's name beside what it says: left out where the tile is narrow and an icon says it. */
+  showSource: boolean;
+  onOpen?: (line: Line) => void;
+}) {
   const item = line.item;
   const [pressed, setPressed] = useState(false);
   const tappable = Boolean(onOpen && line.opens);
@@ -177,12 +192,17 @@ function Row({ line, dense, said, icon, onOpen }: { line: Line; dense: boolean; 
           <span
             style={{ flex: '0 1 auto', minWidth: 0, fontSize: dense ? 13 : 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: item ? undefined : 'var(--cc-muted)' }}
             className={item ? 'cc-title' : undefined}
+            title={item ? title : undefined}
           >
             {title}
           </span>
-          <span className="cc-mini" style={{ flex: '1 1 0', minWidth: 24, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {shortSource(line.source)}
-          </span>
+          {/* Where it came from gives way first: the icon already says it. */}
+          {showSource ? (
+            <span className="cc-mini" style={{ flex: '0 100 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {shortSource(line.source)}
+            </span>
+          ) : null}
+          <span style={{ flex: 1 }} />
           {said ? (
             <span className="cc-mini" style={{ flex: 'none', color: said.color, whiteSpace: 'nowrap' }}>
               {said.text}
@@ -355,8 +375,12 @@ export function NotificationSink(_: WidgetProps) {
   const dense = size.h < 320;
   const onName = apps.find(([id]) => id === on)?.[1].name;
   const textless = REMOTE_PANEL && feed.items.length > 0 && feed.items.every((i) => i.nameOnly);
-  // Grouped by when, where there is room for the labels.
-  const grouped = size.h > 220;
+  // Grouped by when, in a tile tall enough for two lines a row: in a short
+  // one the labels cost a row each.
+  const grouped = !dense;
+  // A narrow tile keeps the line for what it says; the icon names the app,
+  // unless there is none to draw.
+  const sourceFits = size.w >= 460;
   const newest = rows[0]?.atMs ?? 0;
   const firstEarlier = rows.findIndex((r) => newest - r.atMs > NOW_MS || Date.now() - r.atMs > NOW_MS);
   const nowCount = firstEarlier < 0 ? rows.length : firstEarlier;
@@ -387,7 +411,7 @@ export function NotificationSink(_: WidgetProps) {
           </div>
         ) : (
           rows.map((line, i) => {
-            const row = <Row key={line.key} line={line} dense={dense} said={saidOf(line)} icon={icons?.[line.app]} onOpen={open} />;
+            const row = <Row key={line.key} line={line} dense={dense} said={saidOf(line)} icon={icons?.[line.app]} showSource={sourceFits || !icons?.[line.app]} onOpen={open} />;
             if (!grouped || (i !== 0 && i !== nowCount)) return row;
             // A label goes with its first row, so it never stands alone at the foot.
             return (
