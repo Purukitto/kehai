@@ -21,6 +21,7 @@ use tauri::{AppHandle, Listener, Manager};
 use super::display::{self, Where};
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const TOPIC: &str = "app:backlight";
 const SRC: &str = "poller.backlight";
@@ -297,7 +298,7 @@ pub fn spawn(app: AppHandle) {
         },
     );
 
-    thread::spawn(move || {
+    threads::spawn("poller.backlight", move || {
         let store = store_path(&app);
         let shown = || {
             app.get_webview_window("main")

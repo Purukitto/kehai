@@ -31,6 +31,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::bus;
 use crate::log;
 use crate::remote::same;
+use crate::threads;
 
 use super::steam::{parse_kv, steam_root, Kv};
 
@@ -380,7 +381,7 @@ fn pick_folder(app: &AppHandle, title: &str) -> Option<PathBuf> {
     let title = title.to_string();
     // Its own thread: the dialog needs a single-threaded apartment and blocks
     // until it closes.
-    let picked = thread::spawn(move || {
+    let picked = threads::spawn("game.dialog", move || {
         let owner = owner.map(|h| HWND(h as *mut _));
         let title = HSTRING::from(title);
         unsafe {
@@ -488,7 +489,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.game", move || {
         let store = store_path(&app);
         let mut stored = load(store.as_deref());
         let mut found: Option<Found> = None;
@@ -828,12 +829,12 @@ fn listen(stored: &Stored, tx: &Sender<Msg>) -> Result<(u16, Listening), String>
     let accept = {
         let stop = Arc::clone(&stop);
         let tx = tx.clone();
-        thread::spawn(move || {
+        threads::spawn("game.accept", move || {
             while !stop.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((stream, _)) => {
                         let tx = tx.clone();
-                        thread::spawn(move || serve(stream, &tx));
+                        threads::spawn("game.serve", move || serve(stream, &tx));
                     }
                     Err(e) if e.kind() == ErrorKind::WouldBlock => thread::sleep(POLL),
                     Err(e) => {

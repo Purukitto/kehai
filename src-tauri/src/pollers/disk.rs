@@ -7,6 +7,7 @@ use tauri::AppHandle;
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 /// Capacity moves slowly. Polling it at telemetry rates would be waste, so this
 /// deliberately runs slower than the interval the design sketched.
@@ -29,7 +30,7 @@ pub struct Volume {
 }
 
 pub fn spawn(app: AppHandle) {
-    thread::spawn(move || {
+    threads::spawn("poller.disk", move || {
         let mut disks = match Disks::new_with_refreshed_list() {
             Ok(disks) => disks,
             Err(err) => {

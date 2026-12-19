@@ -100,6 +100,7 @@ checks every one again.
 | `src-tauri/src/bus.rs` | Mints envelopes, retains them, emits them |
 | `src-tauri/src/shell.rs` | The tray icon and its menu, the taskbar button, hiding rather than closing |
 | `src-tauri/src/log.rs` | The log file, the last problems, the crash record, the bug-report link |
+| `src-tauri/src/threads.rs` | Starts every engine thread under a name, and keeps what each name spent |
 | `src-tauri/src/pollers/` | One thread per source |
 | `src-tauri/src/pollers/media.rs` | Now playing, seek and the system volume |
 | `src-tauri/src/pollers/transcripts.rs` | Finds and follows agent transcripts, for the quota and agents pollers |

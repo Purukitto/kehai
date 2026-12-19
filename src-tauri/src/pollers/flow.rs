@@ -9,6 +9,7 @@ use tauri::{AppHandle, Listener, Manager};
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const TOPIC: &str = "flow:pomodoro";
 const SRC: &str = "poller.flow";
@@ -380,7 +381,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.flow", move || {
         let store = store_path(&app);
         let mut timer = Timer::new(store.as_deref().and_then(load));
         log::info(

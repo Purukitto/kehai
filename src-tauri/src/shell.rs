@@ -11,7 +11,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Mutex, MutexGuard, OnceLock};
-use std::thread;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -21,7 +20,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Listener, Manager, WebviewWindow, Wry};
 
-use crate::{bus, log};
+use crate::{bus, log, threads};
 
 const TOPIC: &str = "app:window";
 const SRC: &str = "shell";
@@ -381,7 +380,9 @@ fn menu_event(app: &AppHandle, id: &str) {
                 // The click on the menu is what lets Windows bring another
                 // program's window forward, so it goes straight there.
                 let (app, session) = (app.clone(), session.to_string());
-                thread::spawn(move || crate::pollers::agents::jump(&app, &session));
+                threads::spawn("agents.jump", move || {
+                    crate::pollers::agents::jump(&app, &session)
+                });
             } else if let Some(display) = id.strip_prefix("move:") {
                 let fill = SHELL.get().is_some_and(|s| lock(&s.view).fill);
                 show(app);
@@ -604,7 +605,7 @@ fn refresh_go_to(app: &AppHandle, shell: &Shell) {
 /// Follows the bus for as long as Kehai runs: agents waiting, displays,
 /// remote panels and updates all show in the tray.
 fn watch(app: AppHandle) {
-    thread::spawn(move || loop {
+    threads::spawn("shell.tray", move || loop {
         let (retained, rx) = bus::tap();
         let Some(shell) = SHELL.get() else { return };
         let mut changed = false;

@@ -7,6 +7,7 @@ use tauri::AppHandle;
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const INTERVAL: Duration = Duration::from_millis(2000);
 
@@ -29,7 +30,7 @@ pub struct Interface {
 }
 
 pub fn spawn(app: AppHandle) {
-    thread::spawn(move || {
+    threads::spawn("poller.net", move || {
         let mut networks = match Networks::new_with_refreshed_list() {
             Ok(networks) => networks,
             Err(err) => {

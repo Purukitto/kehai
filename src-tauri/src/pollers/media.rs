@@ -6,6 +6,7 @@ use tauri::{AppHandle, Listener};
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const INTERVAL: Duration = Duration::from_millis(1000);
 
@@ -101,7 +102,7 @@ pub fn spawn(app: AppHandle) {
         };
         // Off the event thread: a control call can block on a slow player.
         let app = publisher.clone();
-        thread::spawn(move || {
+        threads::spawn("media.control", move || {
             platform::control(&action);
             // Said at once rather than at the next tick, so the level under a
             // finger pressing + keeps up with it.
@@ -111,7 +112,7 @@ pub fn spawn(app: AppHandle) {
         });
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.media", move || {
         let mut last: Option<MediaPayload> = None;
         let mut last_track = String::new();
         let mut last_volume: Option<Option<VolumePayload>> = None;

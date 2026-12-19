@@ -10,6 +10,7 @@ use tauri::{AppHandle, Listener, Manager, Monitor, PhysicalPosition, PhysicalSiz
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const TOPIC: &str = "app:displays";
 const SRC: &str = "poller.display";
@@ -538,7 +539,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || loop {
+    threads::spawn("poller.display", move || loop {
         let command = match command_rx.recv_timeout(INTERVAL) {
             Ok(command) => Some(command),
             Err(RecvTimeoutError::Timeout) => None,

@@ -169,7 +169,7 @@ what Kehai did about it, and has:
 | Row | Does |
 | --- | --- |
 | **Log** | **Open folder** shows the file; **Copy** copies its last 200 lines |
-| **More detail** | Also logs how often each source published, until Kehai restarts |
+| **More detail** | Also logs, once a minute, how often each source published and the processor time each part of Kehai used, until Kehai restarts |
 | **Report a bug** | Opens a new issue on GitHub with the version, Windows, your displays and the last problems filled in. You write what happened, read the rest, and press Create, or don't |
 
 If Kehai closed unexpectedly, the next start says so under the header, with **Report

@@ -9,6 +9,19 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Befo
 
 ## [Unreleased]
 
+### Fixed
+
+- The graphics card's load no longer drops to 0% for a second, with a warning in the
+  log, when Windows' performance counters come back empty for one reading. The panel
+  keeps the last reading instead; only several empty readings in a row count as a
+  problem.
+
+### Changed
+
+- **More detail** in Settings → About now also logs, once a minute, how much processor
+  time each part of Kehai used.
+- Updated sysinfo, mdns-sd and tauri-plugin-opener.
+
 ## [0.17.1] - 2026-12-18
 
 ### Fixed

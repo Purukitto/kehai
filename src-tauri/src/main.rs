@@ -5,6 +5,7 @@ mod log;
 mod pollers;
 mod remote;
 mod shell;
+mod threads;
 
 use tauri::{Listener, Manager, RunEvent, WindowEvent};
 use tauri_plugin_window_state::StateFlags;

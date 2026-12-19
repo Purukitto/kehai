@@ -10,6 +10,7 @@ use tauri::AppHandle;
 use super::transcripts::{self, now_ms, parse_iso, transcript_root, Transcripts};
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const INTERVAL: Duration = Duration::from_millis(30_000);
 /// The length of a usage block, and of the history the sparkline covers.
@@ -103,7 +104,7 @@ struct Event {
 pub fn spawn(app: AppHandle) {
     let chosen_rx = transcripts::chosen_roots(&app);
 
-    thread::spawn(move || {
+    threads::spawn("poller.quota", move || {
         // Waiting for the renderer's choice keeps a wrong first read, which
         // drops the quota tab from Stage, off the panel.
         let mut chosen = chosen_rx
