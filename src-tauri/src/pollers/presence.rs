@@ -7,6 +7,7 @@ use tauri::{AppHandle, Listener};
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const TOPIC: &str = "os:presence";
 const SRC: &str = "poller.presence";
@@ -146,7 +147,7 @@ pub fn spawn(app: AppHandle) {
         },
     );
 
-    thread::spawn(move || {
+    threads::spawn("poller.presence", move || {
         let mut away_after: Option<Duration> = None;
         let mut last = payload(platform::sample(), away_after, false);
         bus::publish(&app, TOPIC, SRC, last.clone());

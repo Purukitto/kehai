@@ -27,6 +27,7 @@ use tauri::{AppHandle, Listener, Manager};
 use super::{agents, launch, mic, steam};
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const SRC: &str = "poller.dock";
 const STORE_FILE: &str = "dock.json";
@@ -559,7 +560,7 @@ fn pick(app: &AppHandle, folder: bool) -> Option<PathBuf> {
         .map(|h| h.0 as isize);
     // Its own thread: the dialog needs a single-threaded apartment and blocks
     // until it closes.
-    thread::spawn(move || {
+    threads::spawn("dock.dialog", move || {
         let owner = owner.map(|h| HWND(h as *mut _));
         let title = HSTRING::from(if folder {
             "A folder for the dock"
@@ -657,7 +658,7 @@ pub fn spawn(app: AppHandle) {
                 if LISTING.swap(true, Ordering::SeqCst) {
                     return;
                 }
-                thread::spawn(move || {
+                threads::spawn("dock.list", move || {
                     // Cleared however this ends, so the next ask is heard.
                     struct Done;
                     impl Drop for Done {
@@ -692,7 +693,7 @@ pub fn spawn(app: AppHandle) {
                 if !fresh(at, now_ms()) {
                     return;
                 }
-                thread::spawn(move || {
+                threads::spawn("dock.open", move || {
                     let result = open(&target);
                     // What kind of thing and how, never which: that is the
                     // person's own business.
@@ -716,7 +717,7 @@ pub fn spawn(app: AppHandle) {
                 });
             }
             Command::Pick { folder } => {
-                thread::spawn(move || {
+                threads::spawn("dock.pick", move || {
                     let Some(path) = pick(&app, folder) else {
                         return;
                     };
@@ -757,7 +758,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.dock", move || {
         let mut last_state: Option<StatePayload> = None;
         let mut last_icons: Option<IconsPayload> = None;
         loop {

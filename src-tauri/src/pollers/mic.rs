@@ -15,6 +15,7 @@ use tauri::{AppHandle, Listener};
 use super::launch;
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const SRC: &str = "poller.mic";
 const INTERVAL: Duration = Duration::from_secs(2);
@@ -89,7 +90,7 @@ pub fn spawn(app: AppHandle) {
             return;
         };
         let app = publisher.clone();
-        thread::spawn(move || {
+        threads::spawn("mic.mute", move || {
             match platform::set_mute(muted) {
                 Ok(()) => log::info(SRC, if muted { "muted" } else { "unmuted" }),
                 Err(why) => log::warn(SRC, format!("mute not changed: {why}")),
@@ -98,7 +99,7 @@ pub fn spawn(app: AppHandle) {
         });
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.mic", move || {
         let mut last: Option<MicPayload> = None;
         loop {
             let now = payload();

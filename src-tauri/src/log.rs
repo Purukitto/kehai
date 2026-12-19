@@ -26,6 +26,7 @@ use tauri::{AppHandle, Listener, Manager, Url};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::bus;
+use crate::threads;
 
 const TOPIC: &str = "app:log";
 /// The tail of the log, sent once when COPY asks for it.
@@ -404,7 +405,7 @@ fn on_panic(info: &std::panic::PanicHookInfo<'_>) {
     if !fatal {
         // Off this thread: if it panicked while publishing, the bus is still
         // locked until it has finished unwinding.
-        thread::spawn(republish);
+        threads::spawn("log.republish", republish);
     }
 }
 

@@ -52,7 +52,8 @@ The log holds versions, displays, folder paths Kehai was given, ports, and the e
 the system returned. It never holds notification text, anything from an agent
 transcript, what is playing, the remote key, a pairing link, or which app, game, link
 or file a dock button opened. **More detail** adds how
-often each source published, and turns itself off when Kehai restarts.
+often each source published and how much processor time each of Kehai's threads used,
+and turns itself off when Kehai restarts.
 
 ## What it sends
 

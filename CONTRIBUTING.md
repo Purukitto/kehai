@@ -97,7 +97,9 @@ flickers.
 
 1. Write `src-tauri/src/pollers/your_source.rs` with a `spawn(app: AppHandle)` that
    owns its own thread, and register it in `pollers::spawn_all`. One thread each is
-   deliberate — a stalled source can then only stall itself.
+   deliberate — a stalled source can then only stall itself. Start it, and any thread
+   it starts, with `threads::spawn("poller.your_source", …)` rather than
+   `thread::spawn`, so the log can say what it costs.
 2. Define the payload struct with `#[serde(rename_all = "camelCase")]`, and add a
    comment naming the TypeScript interface it mirrors.
 3. **Mirror it by hand** in `src/core/payloads.ts`. Nothing generates or checks this,

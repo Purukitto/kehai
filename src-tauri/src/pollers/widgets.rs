@@ -17,6 +17,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 /// Private to the local panel: it names a folder on this PC.
 const TOPIC: &str = "widgets:local";
@@ -119,7 +120,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.widgets", move || {
         let mut last: Option<Payload> = None;
         loop {
             let next = Payload {

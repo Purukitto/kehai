@@ -7,6 +7,7 @@ use tauri::AppHandle;
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 /// Mirrors `CpuPayload` in `src/core/payloads.ts`.
 #[derive(Serialize, Clone)]
@@ -23,7 +24,7 @@ pub struct CpuPayload {
 const INTERVAL: Duration = Duration::from_millis(1000);
 
 pub fn spawn(app: AppHandle) {
-    thread::spawn(move || {
+    threads::spawn("poller.cpu", move || {
         let mut sys = match System::new() {
             Ok(sys) => sys,
             Err(err) => {

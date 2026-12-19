@@ -10,6 +10,7 @@ use tauri::{AppHandle, Listener};
 use super::launch::{self, How, Opens};
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const SRC: &str = "poller.notify";
 const INTERVAL: Duration = Duration::from_millis(3000);
@@ -164,7 +165,7 @@ fn publish_icons(app: &AppHandle, items: &[Item]) {
         *sent = Some(wanted.clone());
     }
     let app = app.clone();
-    thread::spawn(move || {
+    threads::spawn("notify.icons", move || {
         let mut icons = BTreeMap::new();
         for id in &wanted {
             let known = ICON_CACHE
@@ -219,7 +220,7 @@ fn listen(app: &AppHandle) {
     });
     if claimed {
         let app = app.clone();
-        thread::spawn(move || read_forever(app));
+        threads::spawn("poller.notify", move || read_forever(app));
     }
 }
 
@@ -397,7 +398,7 @@ pub fn spawn(app: AppHandle) {
         }
         let app = rules_app.clone();
         // A changed rule shows at once rather than at the next poll.
-        thread::spawn(move || publish_current(&app));
+        threads::spawn("notify.rules", move || publish_current(&app));
     });
 
     let commands = app.clone();
@@ -409,7 +410,7 @@ pub fn spawn(app: AppHandle) {
 
         let app = responder.clone();
         // Off the event thread: a tray call can block.
-        thread::spawn(move || {
+        threads::spawn("notify.command", move || {
             match cmd.action.as_str() {
                 "listen" => {
                     listen(&app);
@@ -644,9 +645,9 @@ mod platform {
 #[cfg(target_os = "linux")]
 mod platform {
     use crate::log;
+    use crate::threads;
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
-    use std::thread;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::Item;
@@ -704,7 +705,7 @@ mod platform {
             .map_err(|e| refused(&e))?
             .become_monitor(&rules, 0)
             .map_err(|e| refused(&e))?;
-        thread::spawn(move || watch(conn));
+        threads::spawn("notify.watch", move || watch(conn));
         Ok(())
     }
 

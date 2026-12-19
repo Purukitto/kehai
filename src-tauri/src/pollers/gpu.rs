@@ -8,6 +8,7 @@ use tauri::{AppHandle, Listener};
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const TOPIC: &str = "telemetry:gpu";
 const SRC: &str = "poller.gpu";
@@ -20,6 +21,31 @@ const HISTORY: usize = 60;
 /// graphics do, and its memory in use counts both.
 const INTEGRATED_BELOW: u64 = 512 * 1024 * 1024;
 const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
+/// How many reads in a row may come back without data before it counts as the
+/// counters failing rather than a gap.
+const GAPS_IN_A_ROW: u32 = 5;
+
+/// Now and then, hours apart, the counters answer a whole read with "no valid
+/// data". That is a gap, not a fault: the tick is skipped and the panel keeps
+/// the last reading, rather than showing the card idle for a second and
+/// logging a problem. Only a run of them is a failure.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Default)]
+struct Gaps(u32);
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Gaps {
+    /// Another read without data. True while it is still a gap to step over.
+    fn step_over(&mut self) -> bool {
+        self.0 += 1;
+        self.0 <= GAPS_IN_A_ROW
+    }
+
+    /// A read with data ends the run.
+    fn end(&mut self) {
+        self.0 = 0;
+    }
+}
 
 /// One graphics card, as the choice in the options names it.
 #[derive(Serialize, Clone, PartialEq, Debug)]
@@ -244,7 +270,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.gpu", move || {
         let mut wanted: Option<String> = None;
         let Some(mut source) = platform::Source::open() else {
             log::info(SRC, "no graphics counters on this platform");
@@ -284,7 +310,10 @@ pub fn spawn(app: AppHandle) {
                 shown = Some(adapter.id.clone());
             }
 
-            let reading = source.read(&adapter);
+            // A gap: the panel keeps what it has.
+            let Some(reading) = source.read(&adapter) else {
+                continue;
+            };
             history.push_back(reading.pct);
             while history.len() > HISTORY {
                 history.pop_front();
@@ -340,12 +369,18 @@ mod platform {
     };
     use windows::Win32::System::Performance::{
         PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
-        PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE_ITEM_W,
-        PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
+        PdhOpenQueryW, PDH_CSTATUS_INVALID_DATA, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA,
+        PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
     };
 
-    use super::{busiest, memory_of, sensors, Adapter, Reading, Sensors, INTEGRATED_BELOW};
+    use super::{busiest, memory_of, sensors, Adapter, Gaps, Reading, Sensors, INTEGRATED_BELOW};
     use crate::log;
+
+    /// A read that came back without data.
+    struct Gap;
+
+    /// Counter instance names and their values.
+    type Samples = Vec<(String, f64)>;
 
     const SRC: &str = "poller.gpu";
 
@@ -473,6 +508,7 @@ mod platform {
         kernel: Option<Kernel>,
         /// Kept so a failing counter is logged once, not every second.
         failed: HashMap<&'static str, u32>,
+        gaps: Gaps,
     }
 
     impl Source {
@@ -521,6 +557,7 @@ mod platform {
                     shared,
                     kernel: None,
                     failed: HashMap::new(),
+                    gaps: Gaps::default(),
                 })
             }
         }
@@ -577,7 +614,9 @@ mod platform {
             cards
         }
 
-        fn array(&mut self, which: &'static str) -> Vec<(String, f64)> {
+        /// A counter's values, or a gap. A counter that fails is logged once
+        /// and reads as nothing.
+        fn array(&mut self, which: &'static str) -> Result<Samples, Gap> {
             let counter = match which {
                 "engines" => self.engines,
                 "dedicated" => self.dedicated,
@@ -595,9 +634,12 @@ mod platform {
                     &mut count,
                     None,
                 );
+                if status == PDH_CSTATUS_INVALID_DATA {
+                    return Err(Gap);
+                }
                 if status != PDH_MORE_DATA {
                     self.fail(which, status);
-                    return Vec::new();
+                    return Ok(Vec::new());
                 }
                 let item = std::mem::size_of::<PDH_FMT_COUNTERVALUE_ITEM_W>();
                 let mut buffer: Vec<PDH_FMT_COUNTERVALUE_ITEM_W> =
@@ -609,12 +651,15 @@ mod platform {
                     &mut count,
                     Some(buffer.as_mut_ptr()),
                 );
+                if status == PDH_CSTATUS_INVALID_DATA {
+                    return Err(Gap);
+                }
                 if status != 0 {
                     self.fail(which, status);
-                    return Vec::new();
+                    return Ok(Vec::new());
                 }
                 buffer.set_len(count as usize);
-                buffer
+                Ok(buffer
                     .iter()
                     .filter(|i| {
                         i.FmtValue.CStatus == PDH_CSTATUS_VALID_DATA
@@ -623,8 +668,21 @@ mod platform {
                     .filter_map(|i| {
                         Some((i.szName.to_string().ok()?, i.FmtValue.Anonymous.doubleValue))
                     })
-                    .collect()
+                    .collect())
             }
+        }
+
+        /// Every counter the card needs, read in one go: one gap spoils the
+        /// lot, since load and memory come from the same collection.
+        fn arrays(&mut self, adapter: &Adapter) -> Result<[Samples; 3], Gap> {
+            let engines = self.array("engines")?;
+            let dedicated = self.array("dedicated")?;
+            let shared = if adapter.dedicated < INTEGRATED_BELOW {
+                self.array("shared")?
+            } else {
+                Vec::new()
+            };
+            Ok([engines, dedicated, shared])
         }
 
         fn fail(&mut self, which: &'static str, status: u32) {
@@ -635,17 +693,29 @@ mod platform {
             *n += 1;
         }
 
-        pub fn read(&mut self, adapter: &Adapter) -> Reading {
+        /// None for a gap, which the panel steps over.
+        pub fn read(&mut self, adapter: &Adapter) -> Option<Reading> {
             // SAFETY: the query is open for as long as self.
             unsafe {
                 PdhCollectQueryData(self.query);
             }
-            let engines = self.array("engines");
+            let [engines, dedicated, shared] = match self.arrays(adapter) {
+                Ok(read) => {
+                    self.gaps.end();
+                    read
+                }
+                Err(Gap) if self.gaps.step_over() => {
+                    log::detail(SRC, || "stepped over a read without data".to_string());
+                    return None;
+                }
+                // Too many in a row to be a gap.
+                Err(Gap) => {
+                    self.fail("counters", PDH_CSTATUS_INVALID_DATA);
+                    Default::default()
+                }
+            };
             let (pct, engine) = busiest(&engines, adapter.luid);
-            let mut mem_used = memory_of(&self.array("dedicated"), adapter.luid);
-            if adapter.dedicated < INTEGRATED_BELOW {
-                mem_used += memory_of(&self.array("shared"), adapter.luid);
-            }
+            let mem_used = memory_of(&dedicated, adapter.luid) + memory_of(&shared, adapter.luid);
 
             if self.kernel.as_ref().map(|k| k.luid) != Some(adapter.luid) {
                 self.kernel = Kernel::open(adapter.luid);
@@ -655,12 +725,12 @@ mod platform {
                 .as_ref()
                 .map(Kernel::sensors)
                 .unwrap_or_default();
-            Reading {
+            Some(Reading {
                 pct,
                 engine,
                 mem_used,
                 sensors,
-            }
+            })
         }
     }
 
@@ -688,7 +758,7 @@ mod platform {
         pub fn adapters(&mut self) -> Vec<Adapter> {
             Vec::new()
         }
-        pub fn read(&mut self, _: &Adapter) -> Reading {
+        pub fn read(&mut self, _: &Adapter) -> Option<Reading> {
             unreachable!("never opened")
         }
     }
@@ -742,6 +812,18 @@ mod tests {
             Some("other".to_string())
         );
         assert_eq!(luid_of("_Total"), None);
+    }
+
+    #[test]
+    fn a_few_reads_without_data_are_gaps_and_a_run_is_a_failure() {
+        let mut gaps = Gaps::default();
+        for _ in 0..GAPS_IN_A_ROW {
+            assert!(gaps.step_over());
+        }
+        assert!(!gaps.step_over(), "a run this long is the counters failing");
+        assert!(!gaps.step_over(), "and stays one until a read has data");
+        gaps.end();
+        assert!(gaps.step_over(), "a read with data starts the count again");
     }
 
     #[test]
@@ -827,7 +909,10 @@ mod tests {
         };
         for _ in 0..3 {
             thread::sleep(INTERVAL);
-            let r = source.read(card);
+            let Some(r) = source.read(card) else {
+                println!("{}: a gap", card.name);
+                continue;
+            };
             println!(
                 "{}: {}% {} {:.2} GiB {:?}",
                 card.name,

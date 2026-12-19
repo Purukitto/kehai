@@ -7,6 +7,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use crate::log;
+use crate::threads;
 
 /// The one shape everything on the bus takes, whatever the source.
 ///
@@ -106,6 +107,10 @@ pub fn publish<T: Serialize + Clone>(app: &AppHandle, topic: &str, src: &str, da
             // Outside the lock: the log publishes too.
             if let Some(line) = counted {
                 log::detail("bus", || line);
+                // Beside what each topic published, what each thread spent.
+                if let Some(line) = threads::spent() {
+                    log::detail("threads", || line);
+                }
             }
             if let Err(err) = app.emit("bus", value) {
                 log::warn("bus", format!("dropped {topic}: {err}"));

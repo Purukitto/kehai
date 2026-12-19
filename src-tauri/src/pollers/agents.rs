@@ -14,6 +14,7 @@ use super::sessions::{self, Live, Via};
 use super::transcripts::{self, now_ms, parse_iso, transcript_root, Transcripts};
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const SRC: &str = "poller.agents";
 
@@ -362,13 +363,13 @@ pub fn spawn(app: AppHandle) {
             Ok(Command::Jump { id }) => {
                 // Off the event loop: finding a window walks every process.
                 let app = commands.clone();
-                thread::spawn(move || jump(&app, &id));
+                threads::spawn("agents.jump", move || jump(&app, &id));
             }
             Err(err) => log::warn(SRC, format!("ignored a command: {err}")),
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.agents", move || {
         let mut chosen = chosen_rx
             .recv_timeout(transcripts::FIRST_ROOT_GRACE)
             .ok()

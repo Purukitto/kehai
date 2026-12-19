@@ -7,6 +7,7 @@ use tauri::AppHandle;
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
 const INTERVAL: Duration = Duration::from_millis(1000);
@@ -22,7 +23,7 @@ pub struct MemPayload {
 }
 
 pub fn spawn(app: AppHandle) {
-    thread::spawn(move || {
+    threads::spawn("poller.mem", move || {
         let mut sys = match System::new() {
             Ok(sys) => sys,
             Err(err) => {

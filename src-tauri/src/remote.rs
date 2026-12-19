@@ -32,6 +32,7 @@ use tungstenite::{Bytes, Message, WebSocket};
 use crate::bus;
 use crate::log;
 use crate::pollers::notify;
+use crate::threads;
 
 const TOPIC: &str = "app:remote";
 const SRC: &str = "remote";
@@ -417,7 +418,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("remote", move || {
         let store = store_path(&app);
         let shared = Arc::new(Shared {
             app: app.clone(),
@@ -543,13 +544,13 @@ fn start(shared: &Arc<Shared>, store: Option<&Path>, port: u16) -> Result<Listen
     let accept = {
         let shared = Arc::clone(shared);
         let stop = Arc::clone(&stop);
-        thread::spawn(move || {
+        threads::spawn("remote.accept", move || {
             while !stop.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((stream, _)) => {
                         let shared = Arc::clone(&shared);
                         let stop = Arc::clone(&stop);
-                        thread::spawn(move || serve(stream, &shared, &stop));
+                        threads::spawn("remote.serve", move || serve(stream, &shared, &stop));
                     }
                     Err(e) if e.kind() == ErrorKind::WouldBlock => thread::sleep(POLL),
                     Err(e) => {

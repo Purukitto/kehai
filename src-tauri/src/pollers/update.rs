@@ -11,6 +11,7 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 use crate::bus;
 use crate::log;
+use crate::threads;
 
 const TOPIC: &str = "app:update";
 const SRC: &str = "poller.update";
@@ -219,7 +220,7 @@ pub fn spawn(app: AppHandle) {
         }
     });
 
-    thread::spawn(move || {
+    threads::spawn("poller.update", move || {
         let (installable, reason) = installability();
         let mut payload = UpdatePayload {
             current: app.package_info().version.to_string(),
